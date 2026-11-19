@@ -139,7 +139,7 @@ def setup(r):
 
 
 def combo():
-    b = rnd.choice([SAVE, EDIT, SEL, ARP, GLO, GLO, FX, SEQ, HOME])
+    b = rnd.choice([SAVE, EDIT, SEL, ARP, GLO, GLO, FX, FX, SEQ, HOME])
     at(10, f"down {b}")
     if b == GLO:                                # mutes, solos (white keys 1..4, 5..8)
         for _ in range(rnd.randint(1, 3)):
@@ -170,6 +170,16 @@ def combo():
             return
         for k in tk:
             set_keys(keys & ~(1 << k), rnd.randint(10, 1500))
+        if rnd.random() < 0.25:                 # (V3.0) FX LOCK: FX + OCT-, FX let go, any keys (the FX layer's, the rest play nothing), OCT-, OCT+ (nothing), then HOME unlocks
+            tap(OCTD, rnd.randint(20, 150))
+            at(rnd.randint(20, 300), f"up {b}")
+            for _ in range(rnd.randint(1, 5)):
+                k = rnd.randrange(27)
+                set_keys(keys | 1 << k, rnd.randint(20, 300))
+                set_keys(keys & ~(1 << k), rnd.randint(20, 300))
+            tap(rnd.choice([OCTD, OCTU]), 40)
+            tap(HOME)
+            return
     elif b == SEQ:                              # the track's STEPS; the tools (white keys 1..8), CLICK (F#3)
         if rnd.random() < 0.4:
             turn(SELECT, rnd.randint(-8, 8), 50)
@@ -338,6 +348,10 @@ at(3000, "keys 0")
 page(HOME)                                      # slot A saved (SAVE held + C4), B too
 at(20, f"down {SAVE}"); set_keys(1 << 7, 40); set_keys(0, 40); set_keys(1 << 9, 40); set_keys(0, 40); at(40, f"up {SAVE}")
 at(200, "keys 0")
+at(20, f"down {FX}"); tap(OCTD, 60); at(100, f"up {FX}")   # (V3.0) FX LOCK: FX + OCT-, FX let go; the FX layer's keys and the rest, OCT- and OCT+ (nothing); HOME unlocks
+for k in (0, 1, 2, 3, 5, 8, 10, 13, 17, 21, 24):
+    set_keys(1 << k, 60); set_keys(0, 60)
+tap(OCTU, 40); tap(OCTD, 40); tap(HOME)
 checks.append(f"{t} upgrade")                   # version 5's project and slots, come back from
 for i in range(4):                              # (every track LATCH OFF: the autosave waits for silence)
     track(i)

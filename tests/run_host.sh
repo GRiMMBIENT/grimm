@@ -44,6 +44,9 @@ python3 tests/quick_test.py build/host/grimm
 python3 tests/latch_test.py build/host/grimm
 # GR!MM V2: GENERATE (FX held + the black keys): in the SCALE, the pattern unheard and unchanged (tests/gen_test.py)
 python3 tests/gen_test.py build/host/grimm
+# GR!MM V3.0: GENERATE saved with the project (autosave, slots, NEW, older saves, undo; tests/gensave_test.py) and FX LOCK (FX + OCT-; tests/fxlock_test.py)
+python3 tests/gensave_test.py build/host/grimm
+python3 tests/fxlock_test.py build/host/grimm
 # GR!MM V2: VELOCITY, PHASE's LINE 2 and envelopes, GLIDE (tests/play_test.py)
 python3 tests/play_test.py build/host/grimm
 # GR!MM V2: the gain staging: no clip at any MASTER, SPACE and DELAY under their knee (tests/level_test.py)

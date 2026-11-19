@@ -157,6 +157,7 @@ static uint32_t xb_used;                        /* audio: bit 0 the DRIVE bus fe
 static volatile uint32_t trk_mute, trk_solo;    /* main loop: GLO held + white keys 1..4, 5..8 (bit t: track t) */
 enum { PF_REV, PF_ECHO, PF_TAPE, PF_BACK, PF_FDOWN, PF_FUP, PF_STUT, NPF };   /* the FX layer's tricks: G3 .. F4 */
 static volatile uint32_t pf_held;               /* main loop: bit PF_: its key held (FX held + it; perform.c) */
+static volatile uint32_t fx_lock;               /* (V3.0) FX + OCT-: the FX layer locked open, as if FX were held, till HOME; not saved (power-on: unlocked) */
 static void perform_render(int32_t *out, uint32_t n, uint32_t pb);
 static volatile uint32_t trk_quiet;             /* audio: the tracks silent (muted, or another soloed: mute_watch) */
 static volatile uint32_t vis_tk_on;              /* main loop: a meter is on screen (LEVELS, MIXER 1): trk_meter works; else it does nothing */
@@ -849,6 +850,8 @@ static int pick_voice(uint32_t t, uint32_t note, uint32_t *v, int more)   /* (V3
  * voice let go (the oldest note it replaces): never another track's (none: not played); a generated chord, its share's
  * notes at most (the root first). One track generating, the keys, the sequencer, the arp: the voice rule as ever */
 static volatile uint32_t gen_on;                /* (seq.c's: bit t, track t generates) */
+static volatile uint8_t gen_md[NT], gen_rg[NT];   /* (gen.c's: a track's MODE, RANGE; and its OCTAVE: store.c keeps them with the project) */
+static volatile int8_t gen_oc[NT];
 static uint32_t gen_took, gen_short;            /* (firmware/src/probe.c: generated notes that took another track's voice, chord
                                                  * notes within the share not played) */
 static uint32_t gen_share(uint32_t t)           /* track t's share (0: not two tracks generating, the rule as ever) */
@@ -2269,6 +2272,7 @@ static void batt_poll(void)
 #include "compat.c"                   /* (host mode: saves across versions, tests/run_host.sh) */
 #include "probe.c"                    /* (host mode: "T probe", the MIDI clock's test) */
 #endif
+#define FX_ON ((b_down >> BTN_FX & 1u) | fx_lock)   /* (the FX layer is open: FX held, or locked (V3.0)) */
 static void app_main(void)
 {
     uint32_t prev = 0, k, b_down = 0, b_used = 0, t_down[14] = {0}, rec = 0,
@@ -2399,6 +2403,14 @@ static void app_main(void)
             set_latch(!trk[sel].latch);
             b_used |= 1u << BTN_SEL;
             hd_say(trk[sel].latch ? "LATCH ON" : "LATCH OFF");
+        } else if ((b & (1u << BTN_OCT_DOWN)) && (b_down >> BTN_FX & 1u)) {   /* (V3.0) FX held + OCT-: the FX layer locked open: every FX-held function works without holding FX
+                                                 * (the keys: GENERATE, the tricks; no notes) till HOME; the PERFORM page open; the FX light blinks slowly. Letting FX go: no page change */
+            if (!fx_lock) {
+                fx_lock = 1;
+                if (page != PG_PERFORM) pf_back = page, page = PG_PERFORM;
+                hd_say("FX LOCKED");
+            }
+            b_used |= 1u << BTN_FX;
         } else if ((b & OCT_BOTH) && (b_down >> BTN_EDIT & 1u)) {   /* EDIT held + OCT-: undo; + OCT+: redo */
             if (b & (1u << BTN_OCT_DOWN)) hd_say(undo() ? "NOTHING TO UNDO" : "UNDO");
             if (b & (1u << BTN_OCT_UP)) hd_say(redo() ? "NOTHING TO REDO" : "REDO");
@@ -2423,7 +2435,7 @@ static void app_main(void)
         } else if (PAGES[page].btn == BTN_SAVE) {   /* SAVE's menus: OCT+ confirms (the ACTION), OCT- backs out */
             if (b & (1u << BTN_OCT_UP)) sv_do();
             if (b & (1u << BTN_OCT_DOWN)) page = back_page;
-        } else {
+        } else if (!fx_lock) {                  /* (V3.0: the FX layer locked: the octave buttons do nothing, no notes to play) */
             if (b & (1u << BTN_OCT_DOWN)) { oct_before = set.oct; if (set.oct > -2) { set.oct--; set_dirty = 1; set_t = fm1_ms; } }
             if (b & (1u << BTN_OCT_UP)) { oct_before = set.oct; if (set.oct < 2) { set.oct++; set_dirty = 1; set_t = fm1_ms; } }
             if (b & OCT_BOTH) {                 /* (the octave in the header a moment: "OCTAVE +1") */
@@ -2431,6 +2443,13 @@ static void app_main(void)
                 e[0] = set.oct < 0 ? '-' : '+', e[1] = (char)('0' + (set.oct < 0 ? -set.oct : set.oct)), e[2] = 0;
                 hd_until = fm1_ms + 1500u;
             }
+        }
+        if ((b & (1u << BTN_HOME)) && fx_lock) {   /* (V3.0) HOME: the FX layer unlocked (the tricks off), the HOME page */
+            fx_lock = 0;
+            pf_keys = 0, pf_held = 0, gen_kd = gen_ku = 0;
+            page = PG_HOME;
+            b &= ~(1u << BTN_HOME);
+            hd_say("FX UNLOCKED");
         }
         for (k = 0; k < 14u; k++)               /* the pages: a button without a hold function on its press; one with,
                                                  * when let go (unless its hold was used) */
@@ -2566,7 +2585,7 @@ static void app_main(void)
                 b_used |= 1u << BTN_SAVE;
                 continue;
             }
-            if ((b_down >> BTN_FX & 1u) && k != 0u) {   /* FX held + G3 .. F4: a trick, while its key is held */
+            if (FX_ON && k != 0u) {             /* FX held (or locked) + G3 .. F4: a trick, while its key is held */
                 uint32_t w;
                 for (w = 1; w < 8u && WK[w] != k; w++)
                     ;
@@ -2577,18 +2596,19 @@ static void app_main(void)
                     continue;
                 }
             }
-            if ((b_down >> BTN_FX & 1u) && gen_bk(k) >= 0) {   /* (V2) FX held + GENERATE's keys (gen_key) */
+            if (FX_ON && gen_bk(k) >= 0) {      /* (V2) FX held (or locked) + GENERATE's keys (gen_key) */
                 int32_t w = gen_bk(k);
                 if (w < 4) gen_kd |= (uint8_t)(1u << w), gen_ku &= (uint8_t)~(1u << w);
                 else gen_key((uint32_t)w);
                 b_used |= 1u << BTN_FX;
                 continue;
             }
-            if ((b_down >> BTN_FX & 1u) && k == 0u) {   /* FX held + F3: FREEZE */
+            if (FX_ON && k == 0u) {             /* FX held (or locked) + F3: FREEZE */
                 ge_freeze ^= 1u;
                 b_used |= 1u << BTN_FX;
                 continue;
             }
+            if (fx_lock) continue;              /* (V3.0: locked: the other keys have no FX function and play no notes) */
             n = sc_snap_t(sel, base + k);       /* (a SCALE: its nearest note) */
             ch_last = (int32_t)n;
             if (rec && !(playing && trk[sel].arp)) {   /* REC: the note into the track's sequence (stopped: the
@@ -2612,7 +2632,7 @@ static void app_main(void)
                     if (k == BTN_SAVE && PAGES[page].btn != BTN_SAVE) back_page = page;   /* (OCT- comes back here) */
                     page = next_page(k);
                 }
-                if (k == BTN_FX && page == PG_PERFORM) page = pf_back;   /* (PERFORM: back where it was) */
+                if (k == BTN_FX && page == PG_PERFORM && !fx_lock) page = pf_back;   /* (PERFORM: back where it was; locked: it stays) */
                 b_down &= ~(1u << k);
             }
 
@@ -2732,12 +2752,12 @@ static void app_main(void)
             for (lit = blk = 0, k = 0; k < 4u; k++) lit |= (trk_mute >> k & 1u) << WK[k] | (trk_solo >> k & 1u) << WK[4u + k];
         if (save_held)                          /* (SAVE held: keys 1..4 lit for the slots used) */
             for (lit = blk = 0, k = 0; k < 4u; k++) lit |= (uint32_t)slot_used(k) << WK[k];
-        if (b_down >> BTN_FX & 1u) {            /* (FX held: the eight tricks' keys glow; one on: lit; V2: GENERATE's
+        if (FX_ON) {                            /* (FX held, or locked: the eight tricks' keys glow; one on: lit; V2: GENERATE's
                                                  * eight black keys glow, T1 .. T4's lit while they generate) */
             for (k = 0; k < 8u; k++) lit |= (k ? pf_held >> (k - 1u) & 1u : ge_freeze & 1u) << WK[k];
             for (k = 0; k < 4u; k++) lit |= (gen_on >> k & 1u) << BK[k];
         }
-        if (click_flash() && playing && !(b_down >> BTN_SEQ & 1u) && !glo_held && !save_held && !(b_down >> BTN_FX & 1u))
+        if (click_flash() && playing && !(b_down >> BTN_SEQ & 1u) && !glo_held && !save_held && !FX_ON)
             lit |= 1u << BK[0];                 /* (V3.0: CLICK on, playing: F#3 flashes with every click, longer on beat 1; a
                                                  * note's light on it is on anyway, the note wins; no flash where the key
                                                  * means something else: SEQ / GLO / SAVE / FX held) */
@@ -2751,18 +2771,19 @@ static void app_main(void)
             fm1_led_key(KEY_LED(k), lit >> k & 1u);
             fm1_led_blink_key(KEY_LED(k), blk >> k & 1u);   /* (V3.0: the slow blink, kept by the key-scan tick (hal/fm1_input.h): written once a
                                                  * pass with the same value, never toggled here) */
-            fm1_led_glow(KEY_LED(k), (wk < 8u || bk < 8u) && (b_down >> BTN_FX & 1u));
+            fm1_led_glow(KEY_LED(k), (wk < 8u || bk < 8u) && FX_ON);
         }
         fm1_led_key(BTN_OCT_DOWN, set.oct < 0);
         fm1_led_key(BTN_OCT_UP, set.oct > 0);
         for (k = 0; k < 14u; k++)               /* the button whose page is open (SEL: below, written once) */
-            if ((BTN_PAGES & ~(1u << BTN_SEL)) >> k & 1u) fm1_led_key(k, PAGES[page].btn == k);
+            if ((BTN_PAGES & ~(1u << BTN_SEL)) >> k & 1u) fm1_led_key(k, PAGES[page].btn == k && !(k == BTN_FX && fx_lock));   /* (locked: the FX light blinks, below) */
         /* (V3.0) SEL: lit and steady = the selected track's chord mode is on (on any page); the SCALE or CHORD page open with
          * chord mode off: a slow blink of the full light (FM1_BLINK_MS lit, as long dark), kept by the key-scan tick (hal/
          * fm1_input.h fm1_led_blink_key): this loop only says "blinks", the same value every pass, no time kept here; dark =
          * neither. (V3.0-d9a40 timed the blink here and the light stayed on, on the FM-1, though the code and the host test
          * agree; no cause found, so the timing moved to the tick.) */
         fm1_led_key(BTN_SEL, trk[sel].chord);
+        fm1_led_blink_key(BTN_FX, fx_lock != 0);   /* (V3.0: the FX layer locked: the FX light blinks slowly, the same blink as SEL's, kept by the tick) */
         fm1_led_blink_key(BTN_SEL, !trk[sel].chord && PAGES[page].btn == BTN_SEL);
         fm1_led_key(BTN_PLAY, playing);
         fm1_led_key(BTN_REC, rec || song_rec);

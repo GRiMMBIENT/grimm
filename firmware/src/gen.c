@@ -14,7 +14,8 @@
  * generating or more: each its share of the voices, a new note replacing its own track's oldest (grimm.c gen_share).
  * While a track generates its pattern plays on unheard (its steps, ratchets and locks not played: seq.c), so it comes
  * back in time when it stops; GENERATE never writes into it. Its notes take the track's voices as a key's do (the
- * voice rule: none taken from another track). Nothing saved: at power-on all off, DRIFT, OCTAVE 0, RANGE 2. The main
+ * voice rule: none taken from another track). Saved with the project (V3.0: store.c gen_pk: the autosave, a slot, NEW = all off, DRIFT, OCTAVE 0, RANGE 2), as it was
+ * at power-on before. The main
  * loop sets gen_on, gen_md, gen_oc, gen_rg; the audio ISR plays (gen_hit: a note played, the PERFORM screen's flash). */
 
 enum { GM_DRIFT, GM_PULSE, GM_STORM, NGM };

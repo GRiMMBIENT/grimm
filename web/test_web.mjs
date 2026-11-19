@@ -470,6 +470,11 @@ check(saved === null, `settings: ${saved ? `saved at ${saved.ms} ms` : "not save
       check((q[2404 + 32] & 0x60) === 0x60 && (q[2405 + 32] & 0xf8) === 0x38 && (q[4 + 2 * 52 + 46] & 8) === 8 && eq([...q2.subarray(4, 212)], [...o.subarray(0, 208)]) &&
             eq([...q2.subarray(2404)], [...o.subarray(2440, 2568)]),
             "sequencer: a slot made of a project with own scales (FM patch bits, byte 46 bit 3) keeps every bit, and rewriting its patterns too; the editor never touches them");
+      const g = Uint8Array.from(work0);                      // (V3.0: a track's GENERATE: one byte in the bit 7 of the FM patch's bytes 3-6 and 8-11 (store.c gen_pk); T3's all set)
+      for (const p of [3, 4, 5, 6, 8, 9, 10, 11]) g[2440 + 64 + p] |= 0x80;
+      const r = slotFromWork(g, pats), r2 = slotWithPatterns(r, pats);
+      check(eq([...r.subarray(2404, 2532)], [...g.subarray(2440, 2568)]) && eq([...r2.subarray(2404)], [...g.subarray(2440, 2568)]) && (r[2404 + 64 + 3] & 0x80) === 0x80 && (r2[2404 + 64 + 11] & 0x80) === 0x80,
+            "sequencer: a slot made of a project with GENERATE saved (bit 7 of FM patch bytes 3-6, 8-11) keeps every bit, and rewriting its patterns too; the editor never touches them");
     }
     await cl.canWrite(OBJ.SLOT + 1, slot0, info.fmt);
     await cl.put(OBJ.SLOT + 1, slot0, info.fmt);

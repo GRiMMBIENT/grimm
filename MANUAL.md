@@ -313,11 +313,11 @@ Every track has its own 64-step pattern. All four play together on one tempo.
 
 ### Slots A–D
 
-A slot holds the four tracks' sounds, sequences and mix. Tempo and effects are shared.
+A slot holds the four tracks' sounds, sequences and mix, and each track's GENERATE settings (on or off, MODE, OCTAVE, RANGE). Tempo and effects are shared.
 
 - **Hold SAVE + C4, D4, E4 or F4:** save into A, B, C or D. If the slot is already used, press the key again within 3 seconds to overwrite.
-- **Hold SAVE + F3, G3, A3 or B3:** recall A, B, C or D. While playing, it switches on the next bar. Keys light up for slots that are in use.
-- **SAVE → PROJECTS page:** SLOT (A–D) and ACTION (LOAD, SAVE, ERASE, NEW), confirmed with **OCT+**. NEW gives you empty tracks and patterns, and also puts the mixer back to its defaults.
+- **Hold SAVE + F3, G3, A3 or B3:** recall A, B, C or D. While playing, it switches on the next bar. Keys light up for slots that are in use. A recalled slot brings back each track's GENERATE as it was saved: a track that was generating generates again, one that was not stops. A slot saved with an older firmware has no GENERATE settings in it: recalling it switches GENERATE off on every track.
+- **SAVE → PROJECTS page:** SLOT (A–D) and ACTION (LOAD, SAVE, ERASE, NEW), confirmed with **OCT+**. NEW gives you empty tracks and patterns, and also puts the mixer back to its defaults and switches GENERATE off on every track (DRIFT, OCTAVE 0, RANGE 2 OCT).
 
 ### Your own sounds
 
@@ -389,6 +389,15 @@ GRAIN and DELAY both pour into SPACE. The TAPE page sets the tape; each track's 
 
 FREEZE is the exception: tap it to hold the grain cloud, tap again to release.
 
+### FX LOCK: hold FX + OCT−
+
+To use the FX layer without holding FX: **hold FX and press OCT−**. The layer stays open after you let go of FX: every key does what it does with FX held (the tricks on the white keys, GENERATE and FREEZE, below), the PERFORM screen opens and stays, and the **FX light blinks slowly** while it is locked. Meanwhile:
+
+- The keys play no notes (the ones with no FX function do nothing), and **OCT−** and **OCT+** do nothing (a second FX + OCT− changes nothing).
+- The other buttons work as ever (you can open other pages, set knobs and still use the FX keys; tapping FX goes through the FX pages). Holding FX works exactly as before.
+- **HOME** unlocks it and takes you to the HOME page; the tricks switch off.
+- The lock is never saved: after power-on it is off.
+
 ### GENERATE: hold FX + a black key
 
 A track can play by itself: random notes of the **SCALE** (with chord mode on: random chords, the track's chord on each), on the tempo (or the MIDI clock it follows, SYSTEM 2's CLOCK), whether the sequencer plays or not. It rests now and then and varies its note lengths, so it breathes, and every note gets a volume and an attack of its own. Each track has its own **MODE**, **OCTAVE** and **RANGE**.
@@ -412,7 +421,8 @@ A track can play by itself: random notes of the **SCALE** (with chord mode on: r
 - It plays the track's own sound through its own voices, like your keys: it never takes another track's voices (a full track skips a note). Mute and solo (GLO) work on it as usual.
 - **Two or more tracks generating:** they share the six voices fairly. Each generating track gets an equal share of the voices the other tracks' keys, sequence and arp leave free (with all four generating: 2, 2, 1 and 1 voices for T1–T4), and a new note replaces that track's own oldest note (its fading tail) instead of cutting another track's. With chord mode on, a track plays as many of the chord's notes as its share holds, the root first. Keys, the sequencer and the arp keep the usual voice rules.
 - **On a SAMPLE track** its notes can be much longer: from the mode's shortest up to the whole sample loop (the SOUND page's LENGTH), so you hear a sample play out instead of only its start. Other sources keep the mode's note lengths.
-- Nothing is saved: after power-on GENERATE is off on every track, every track DRIFT, OCTAVE 0, RANGE 2 OCT.
+- **Saved with the project:** each track's GENERATE (on or off, MODE, OCTAVE, RANGE) is kept by the autosave, in slots A–D and in the editor's backups, with the rest of the project, so GENERATE is as you left it at the next power-on: a track that was generating starts generating by itself when the FM-1 starts (on the tempo, as if you had switched it on). NEW, and projects and slots saved before this, give all off, every track DRIFT, OCTAVE 0, RANGE 2 OCT. EDIT + OCT− undoes it with the other project settings.
+- **FX LOCK** (above): hold FX + OCT− and the black keys, the white keys and FREEZE work without holding FX.
 
 ---
 
@@ -471,6 +481,7 @@ Turn **PRESETS** to step through them by category, then your own.
 | Hold | + | Does |
 |---|---|---|
 | EDIT | OCT− / OCT+ | Undo / redo |
+| FX | OCT− | FX LOCK: the FX layer stays open without holding FX (the FX light blinks slowly; the keys play no notes); HOME unlocks and opens HOME |
 | FX | white keys F3–F4 | Performance tricks (FREEZE … STUTTER) |
 | FX | black key F#3 / G#3 / A#3 / C#4, tapped | GENERATE on/off for T1 / T2 / T3 / T4 (on letting go) |
 | FX | a track's black key held + D#4 | That track's GENERATE MODE: DRIFT → PULSE → STORM |

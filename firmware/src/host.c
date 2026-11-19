@@ -68,6 +68,8 @@ static void fm1_led_key(uint32_t id, int on)
                                                  * changes it: the scan interrupt reads it at any time) */
             printf("%6u ms  led SELLIT %u\n", fm1_ms, host_led_btn_lit >> 3 & 1u);
         if (id == 3u) host_sel_log();
+        if (id == 2u && (wl ^ host_led_btn_lit) & 4u && getenv("GRIMM_LED_LOG"))   /* (V3.0, tests/fxlock_test.py: FX's lit layer, each change) */
+            printf("%6u ms  led FXLIT %u\n", fm1_ms, host_led_btn_lit >> 2 & 1u);
         return;
     }
     if (id >= 14u) host_led_keys = on ? host_led_keys | 1u << (id - 14u) : host_led_keys & ~(1u << (id - 14u));
@@ -87,6 +89,8 @@ static void fm1_led_blink_key(uint32_t id, int on)   /* (hal/fm1_input.h: the bl
     }
     if (on && !(host_led_btn_bl | host_blink_keys)) host_bl_t0 = fm1_ms;   /* (the first to blink: it starts lit) */
     host_led_btn_bl = on ? host_led_btn_bl | 1u << id : host_led_btn_bl & ~(1u << id);
+    if (id == 2u && (wb ^ host_led_btn_bl) & 4u && getenv("GRIMM_LED_LOG"))   /* (V3.0, tests/fxlock_test.py: FX's blink asked for, each change) */
+        printf("%6u ms  led FXBL %u\n", fm1_ms, host_led_btn_bl >> 2 & 1u);
     if (id == 3u && (wb ^ host_led_btn_bl) & 8u && getenv("GRIMM_LED_LOG"))   /* (tests/chord_led_test.py: SEL's blink asked for, each change) */
         printf("%6u ms  led SELBL %u\n", fm1_ms, host_led_btn_bl >> 3 & 1u);
     if (id == 3u) host_sel_log();

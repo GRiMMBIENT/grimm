@@ -229,7 +229,7 @@ static void uk_fm(const uint8_t *q, uint32_t t) /* (q 0 or none in it: the track
     if (!q || !(q[0] & 0x80u)) { fm_builtin(t, trk[t].p[ENG_FM][0]); return; }
     trk[t].fm_alg = q[0] & 31u, trk[t].fm_fb = q[1] & 7u;
     for (i = 0; i < 6u; i++)
-        for (k = 0; k < 5u; k++) trk[t].fmo[i][k] = clamp(q[2u + i * 5u + k], 0, k == FO_RATIO ? 31 : 99);
+        for (k = 0; k < 5u; k++) trk[t].fmo[i][k] = clamp(k == FO_RATIO ? q[2u + i * 5u + k] : q[2u + i * 5u + k] & 127u, 0, k == FO_RATIO ? 31 : 99);   /* (V3.0: bit 7 of a value is gen_pk's, not the value's) */
 }
 /* (V3.0) a track's own ROOT and SCALE (SCALE page's MODE SOLO) as a code N: 0 none, else 1 + ROOT x 14 + SCALE (1 .. 168), 8 bits in bits no reader looks at (the records
  * keep their sizes, the versions their numbers): N's bits 0-1 in byte 0 bits 5-6 of the track's FM patch (uk_fm masks it with 31), bits 2-6 in its byte 1 bits 3-7 (masked
@@ -247,6 +247,30 @@ static void own_uk(const uint8_t *tq, const uint8_t *fq, uint32_t t)   /* (tq, f
     uint32_t n = tq && fq && (fq[0] & 0x80u) ? (fq[0] >> 5 & 3u) | (uint32_t)(fq[1] >> 3 & 31u) << 2 | (uint32_t)(tq[46] >> 3 & 1u) << 7 : 0u;
     if (n < 1u || n > 168u) trk[t].sc_has = trk[t].sc_or = trk[t].sc_os = 0;
     else trk[t].sc_has = 1, trk[t].sc_or = (int32_t)((n - 1u) / 14u), trk[t].sc_os = (int32_t)((n - 1u) % 14u);
+}
+
+/* (V3.0) a track's GENERATE (on, MODE, OCTAVE, RANGE) as one byte, in the bit 7 of eight bytes of its FM patch (the FINE, LEVEL, ATTACK and DECAY of operators 1 and 2: their values stop at 99, the
+ * bit is never part of one; the other bits of the byte are the value's). The byte: on (bit 0) | MODE 0 .. 2 (bits 1-2) | OCTAVE + 3, 0 .. 6 (bits 3-5) | RANGE - 1, 0 .. 2 (bits 6-7), XOR 0x58 (OCTAVE 0,
+ * RANGE 2: the defaults), so a save from before it, with 0 there, loads as all off, DRIFT, OCTAVE 0, RANGE 2. Written after pk_fm in a project and a slot only (a sound's patch stays as it was); the
+ * readers mask the bit (uk_fm). The records keep their sizes, the versions their numbers; slots, undo and the editor's slots and backups carry it with the patch. A project from before the FM patches
+ * has none to read: the defaults */
+#define GEN_CODE0 0x58u
+static const uint8_t GX_POS[8] = {3, 4, 5, 6, 8, 9, 10, 11};
+static void gen_pk(uint8_t *fq, uint32_t t)
+{
+    uint32_t g = ((gen_on >> t & 1u) | (uint32_t)clamp(gen_md[t], 0, 2) << 1 | (uint32_t)(clamp(gen_oc[t], -3, 3) + 3) << 3 | (uint32_t)(clamp(gen_rg[t], 1, 3) - 1) << 6) ^ GEN_CODE0, i;
+    for (i = 0; i < 8u; i++) fq[GX_POS[i]] = (uint8_t)((fq[GX_POS[i]] & 127u) | (g >> i & 1u) << 7);
+}
+static void gen_uk(const uint8_t *fq, uint32_t t)   /* (fq 0: none saved) */
+{
+    uint32_t g = 0, i, c, md, oc, rg;
+    if (fq && (fq[0] & 0x80u))
+        for (i = 0; i < 8u; i++) g |= (uint32_t)(fq[GX_POS[i]] >> 7 & 1u) << i;
+    c = g ^ GEN_CODE0, md = c >> 1 & 3u, oc = c >> 3 & 7u, rg = c >> 6 & 3u;
+    gen_md[t] = (uint8_t)(md > 2u ? 0u : md);                   /* (a value past its range, from a broken save: the default) */
+    gen_oc[t] = (int8_t)(oc > 6u ? 0 : (int32_t)oc - 3);
+    gen_rg[t] = (uint8_t)(rg > 2u ? 2u : rg + 1u);
+    gen_on = (gen_on & ~(1u << t)) | (c & 1u) << t;             /* (on last: a track loaded with GENERATE on starts as if switched on by hand: gen.c's tick sees the bit) */
 }
 
 /* ---- the sounds */
@@ -639,6 +663,7 @@ static void pk_work(uint8_t *q)
     pk_song(q);                                 /* the song, the mutes and solos */
     for (t = 0; t < NT; t++) pk_fm(q + SONG_PK + t * FM_PK, t);   /* the FM patches */
     for (t = 0; t < NT; t++) own_pk(w0 + t * TRK_PK, q + SONG_PK + t * FM_PK, t);   /* (V3.0: the tracks' own SCALEs, in spare bits of both) */
+    for (t = 0; t < NT; t++) gen_pk(q + SONG_PK + t * FM_PK, t);   /* (V3.0: GENERATE, in spare bits of the FM patches) */
     q += SONG_PK + FM_ALL;                      /* (V2) MASTER, DRIVE */
     q[0] = (uint8_t)clamp(mf_cut, 0, 127), q[1] = (uint8_t)clamp(mf_res, 0, 127);
     q[2] = (uint8_t)clamp(mf_type, 0, NFTYPE - 1), q[3] = (uint8_t)clamp(mf_pos, 0, NMPOS - 1);
@@ -666,6 +691,7 @@ static void uk_work(const uint8_t *q, uint32_t f, const uint16_t *vs)   /* (f: U
     for (t = 0; t < NT; t++) q = uk_lock(q, t, lk);
     for (t = 0; t < NT; t++) uk_fm(fm ? q + sg + t * FM_PK : 0, t);   /* (saved before them: the PATCH as built) */
     for (t = 0; t < NT; t++) own_uk(fm && tn > 46u ? w0 + t * tn : 0, fm ? q + sg + t * FM_PK : 0, t);   /* (V3.0: the tracks' own SCALEs; before the FM patches: none) */
+    for (t = 0; t < NT; t++) gen_uk(fm ? q + sg + t * FM_PK : 0, t);   /* (V3.0: GENERATE; before the FM patches: all off, the defaults) */
     if (globals) {                              /* (V2) MASTER, DRIVE; saved before them: MASTER open, DRIVE off */
         const uint8_t *x = q + sg + fm;
         mf_cut = fx ? clamp(x[0], 0, 127) : 127, mf_res = fx ? clamp(x[1], 0, 127) : 0;
@@ -691,6 +717,7 @@ static void pk_slot(uint8_t *q)                 /* the four tracks, their sequen
     for (t = 0; t < NT; t++) q = pk_lock(q, t);
     for (t = 0; t < NT; t++) pk_fm(q + t * FM_PK, t);   /* (its FM patches: SLOT_PK on) */
     for (t = 0; t < NT; t++) own_pk(s0 + 4 + t * TRK_PK, q + t * FM_PK, t);   /* (V3.0: the tracks' own SCALEs) */
+    for (t = 0; t < NT; t++) gen_pk(q + t * FM_PK, t);   /* (V3.0: GENERATE) */
 }
 static void uk_slot(const uint8_t *q, int isr)
 {
@@ -702,6 +729,7 @@ static void uk_slot(const uint8_t *q, int isr)
     for (t = 0; t < NT; t++) q = uk_lock(q, t, LOCK_PK);
     for (t = 0; t < NT; t++) uk_fm(q + t * FM_PK, t);
     for (t = 0; t < NT; t++) own_uk(s0 + 4 + t * TRK_PK, q + t * FM_PK, t);   /* (V3.0: the tracks' own SCALEs; a slot made before: none) */
+    for (t = 0; t < NT; t++) gen_uk(q + t * FM_PK, t);   /* (V3.0: GENERATE; a slot made before: all off, the defaults) */
 }
 
 /* ---- the objects: WORK and SLOTS, each in a pair of sectors, the newer copy good */
@@ -954,6 +982,8 @@ static void project_new(void)                   /* NEW: the four tracks' power-o
         }
     }
     sc_mode = 0;                                /* (V3.0: SCALE's MODE: MIX) */
+    for (t = 0; t < NT; t++) gen_md[t] = 0, gen_oc[t] = 0, gen_rg[t] = 2;   /* (V3.0: GENERATE all off, DRIFT, OCTAVE 0, RANGE 2) */
+    gen_on = 0;
     trk_mute = trk_solo = 0;                    /* (rc9: no track left muted or soloed) */
     seq_clear();
 }

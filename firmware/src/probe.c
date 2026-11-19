@@ -142,6 +142,7 @@ static void host_probe(void)
                                         (unsigned)vc[i].note, voice_latched(i));
     }
     printf("\n");
+    printf("fxlock %u pf %u kd %u freeze %u\n", (unsigned)fx_lock, (unsigned)pf_held, (unsigned)gen_kd, (unsigned)ge_freeze);   /* (V3.0, tests/fxlock_test.py) */
     printf("slabvals %u", fm1_ms);              /* (V3.0, tests/levels_test.py: the four slabs as drawn: label:value:accent:fill) */
     for (i = 0; i < 4u; i++) {
         const char *l = ui_sl[i].lab, *v = ui_sl[i].val;
