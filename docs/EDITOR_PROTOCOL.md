@@ -216,7 +216,7 @@ row of 5 an operator, OP1 first: RATIO (0–31, 0 = 0.5), FINE, LEVEL, ATTACK, D
 | Byte | |
 | --- | --- |
 | 0 | the source (as in a sound) |
-| 1–28 | every source's four knobs: source s's knob k at 1 + 4 s + k (all seven kept); byte 14 (VOICE's SHIFT, 0–24): bits 5–6 VOICE's TYPE (V2: 0 SOLO, 1 GREGORIAN, 2 NUNS, 3 CATHEDRAL; GR!MM 1.0: 0) |
+| 1–28 | every source's four knobs: source s's knob k at 1 + 4 s + k (all seven kept); byte 14 (VOICE's SHIFT, 0–24): bits 5–6 VOICE's TYPE (V2: 0 SOLO, 1 GREGORIAN, 2 NUNS, 3 CATHEDRAL; GR!MM 1.0: 0); **byte 26 (PHASE's WAVE2, 0–8) bit 6: SCALE's TRACK (V3.0: 0 IN, 1 OUT; every save before: 0, IN)**. A page that rewrites a track record must keep it (the editor page copies the 52 bytes whole and never touches byte 26) |
 | 29 | 127 − CUTOFF (HOME's filter; 0: open) |
 | 30 | RESONANCE (0–127) |
 | 31 | FX − 100, signed (0: 100 %; −100..100 for 0..200 %) |

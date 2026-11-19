@@ -293,7 +293,8 @@ static void br_home(void)
             ui_rect(x, y, w, h, t & 1u ? BR_C2 : BR_C1);
         br_text(x + 7, y + 28 - br_cap(&BRF24) - br_capy(&BRF24), num, &BRF24, 1, isel ? ui_acc : UI_K);   /* (the number's ink ends at y + 28) */
         br_tt(x + w - 7 - br_tlen(&BRT14, code), y + 6 - BRT14.capy, code, &BRT14, isel ? UI_W : UI_K);
-        if (trk[t].chord) br_chip(x + 7, cy, "CHD", isel ? UI_W : UI_K, isel ? UI_K : UI_W), cy += 12;
+        if (chord_on(t)) br_chip(x + 7, cy, "CHD", isel ? UI_W : UI_K, isel ? UI_K : UI_W), cy += 12;
+        else if (!sc_on(t)) br_chip(x + 7, cy, "OUT", isel ? UI_W : UI_K, isel ? UI_K : UI_W), cy += 12;   /* (V3.0: SCALE's TRACK OUT, as CHD's) */
         if (trk_closed(t)) br_chip(x + 7, cy, "CUT", ui_acc, UI_W);
         else if (trk_dry(t)) br_chip(x + 7, cy, "DRY", ui_acc, UI_W);
         if (trk_quiet >> t & 1u) br_chip(x + w - 7 - 28, y + 34, "MUTE", ui_acc, UI_W);

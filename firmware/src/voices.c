@@ -80,6 +80,8 @@ typedef struct {
     volatile int32_t pd_de, pd_dd, pd_pe, pd_pd;   /* (V2) PHASE ENV: DCW ENV (0 .. 127), its DECAY, PITCH ENV (-64 .. 63
                                                  * semitones), its DECAY (0 .. 127: 10 ms .. ~9.7 s, as ENV's DECAY) */
     volatile int32_t glide;                     /* (V2) SOURCE's GLIDE: 0 off, 1 .. 127 (~10 ms .. 2.5 s; vc_gl) */
+    volatile int32_t sc_out;                    /* (V3.0) SCALE page's TRACK: 0 IN (the keys, MIDI in, GENERATE, the sequencer's editing follow the
+                                                 * SCALE; chord mode applies), 1 OUT (it plays exactly the notes it gets: no scale, no chords; scale.c sc_on) */
 } track_t;
 #define TRK_DEF {ENG_VA, {{0, 10, 90, 30}, {0, 64, 64, 20}, {0, 0, 127, 0}, {0, 12, 64, 10}, {4, 0, 40, 0}, {0, 64, 80, 64}, {0, 0, 60, 0}}, 100, 0, 100, 0, 64, 0, \
                  {22, 85, 127, 89}, 0, 0, 0, 0, 0, 4, 1, 50, 64, 0, 0, 0, 127, 0, 100, 0, 0, {{0}}}

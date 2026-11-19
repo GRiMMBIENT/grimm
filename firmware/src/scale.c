@@ -5,6 +5,8 @@
  *   chord_notes: the notes a chord on a note is (its CHORD TYPE, then its VOICING). SCALE: the triad of the scale on the
  *                note (the scale's 1st, 3rd and 5th from it: in key); SCALE OFF: MIN
  *   chord_name:  "Cm7", "D#dim", a scale's odd triad by its notes ("C-F-A#")
+ *   (V3.0) sc_on(t): track t is IN (the SCALE page's TRACK: it follows the scale and chord mode) or OUT (trk[t].sc_out: its
+ *   notes as they come, no snap, no chords); sc_snap_t(t, n) the snap for a track, chord_on(t) its chord mode in effect
  * The main loop and the audio ISR (note_on) both call these: no state of their own. */
 
 enum { CH_SCALE, CH_MIN, CH_MAJ, CH_SUS2, CH_SUS4, CH_FIFTH, CH_MIN7, CH_MAJ7, CH_DIM, CH_ADD9, CH_CLUSTER, NCHORD };
@@ -28,6 +30,14 @@ static const uint8_t CH_IV[NCHORD][5] = {       /* its notes' count, then their 
 static const char *const VC_NAME[NVOICING] = {"CLOSE", "OPEN", "SPREAD", "+OCT", "DROP"};
 static volatile int32_t sc_root, sc_scale;      /* SCALE: ROOT (C .. B), SCALE (0: OFF) */
 
+static int sc_on(uint32_t t)                    /* (V3.0) track t takes part in SCALE and chord mode (IN); OUT: its notes as they come */
+{
+    return !trk[t].sc_out;
+}
+static int chord_on(uint32_t t)                 /* track t's chord mode in effect: on, and the track IN (OUT ignores chord mode) */
+{
+    return trk[t].chord && sc_on(t);
+}
 static int sc_in(int32_t n)                     /* note n (from 0) in the scale */
 {
     return SC_MASK[clamp(sc_scale, 0, NSCALE - 1)] >> ((uint32_t)(n + 132 - clamp(sc_root, 0, 11)) % 12u) & 1u;
@@ -41,6 +51,10 @@ static uint32_t sc_snap(uint32_t n)
         if (m + d <= 127 && sc_in(m + d)) return (uint32_t)(m + d);
     }
     return n;
+}
+static uint32_t sc_snap_t(uint32_t t, uint32_t n)   /* (V3.0) track t's note n: snapped to the scale (IN), as it is (OUT) */
+{
+    return sc_on(t) ? sc_snap(n) : n;
 }
 static int32_t sc_up(int32_t n, uint32_t k)     /* the k-th note of the scale over n */
 {

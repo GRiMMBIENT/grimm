@@ -166,5 +166,7 @@ static void host_probe(void)
         }
     }
     printf("\n");
+    printf("scout %u %d %d %d %d\n", fm1_ms, (int)trk[0].sc_out, (int)trk[1].sc_out, (int)trk[2].sc_out, (int)trk[3].sc_out);   /* (V3.0, tests/scaletrack_test.py:
+                                                 * each track's SCALE TRACK: 0 IN, 1 OUT) */
     printf("clickstate %u on %u left %u leds %x\n", fm1_ms, cl_on, cl_n, host_led_keys);   /* (V3.0, tests/click_test.py: CLICK on; the frames of a click left; the keys lit) */
 }

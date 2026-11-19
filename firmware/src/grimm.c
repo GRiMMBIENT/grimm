@@ -36,7 +36,9 @@
  *              (the scale's triad on the note: in key), MIN .. CLUSTER; VOICING: CLOSE, OPEN, SPREAD, +OCT, DROP); held:
  *              the track's chord mode on / off, as SEL is let go (no page change; a knob turned meanwhile: not): a key (a
  *              MIDI note, a note step) plays its chord (scale.c); a step recorded in chord mode keeps its chord (a chord
- *              step, in the accent); SEQ's pages, SEL held: the knobs lock the selected step's sound (the source's four;
+ *              step, in the accent); (V3.0) SCALE's KNOB 3, TRACK: the selected track IN (follows the SCALE and chord mode) or OUT
+ *              (its notes as they come: no snap, no walk on GRID / RANDOM / MUTATE, no chords: scale.c sc_on; saved: byte 26 bit 6
+ *              of the track's 52, so slots and undo too); SEQ's pages, SEL held: the knobs lock the selected step's sound (the source's four;
  *              a mark in the grid), + OCT-: its locks cleared; (V2) SEL held + OCT+, any page: the track's LATCH
  *              on / off
  *   GLO        SONG (the chain: up to 16 steps, each a slot A..D and its REPEATS, or END; SECTION, PATTERN, REPEATS,
@@ -867,8 +869,10 @@ static void note_on(uint32_t t, uint32_t id, uint32_t note, uint32_t src, int ec
         last[t] = (int16_t)(note * 16u);
     }
     ns[0] = (uint8_t)note, n = 1;
-    if (ch < 0 && trk[t].chord) n = chord_notes(t, note, ns);
-    else if (ch > 0) n = chord_notes_tv(ch & 15, ch >> 4 & 7, note, ns);
+    if (sc_on(t)) {                             /* (V3.0: an OUT track plays the note alone: no chord mode, no chord steps) */
+        if (ch < 0 && trk[t].chord) n = chord_notes(t, note, ns);
+        else if (ch > 0) n = chord_notes_tv(ch & 15, ch >> 4 & 7, note, ns);
+    }
     if (src == SRC_GEN && gen_hi) {             /* (V2: GENERATE's chord: its notes past the range folded in by octaves
                                                  * (in the SCALE still), the same twice once) */
         uint32_t k, m = 0;
@@ -1259,7 +1263,7 @@ static const page_t PAGES[NPAGE] = {
     {"SOURCE", BTN_EDIT, 1, 1, 1, {"SOURCE", "LATCH", "", "GLIDE"}},   /* (V2: VOICE: KNOB 3 its TYPE; KNOB 4 GLIDE) */
     {"ENV", BTN_ENV, 1, 1, 1, {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}},
     {"LFO", BTN_LFO, 1, 1, 1, {"RATE", "DEPTH", "DESTINATION", "SHAPE"}},
-    {"SCALE", BTN_SEL, 1, 0, 1, {"ROOT", "SCALE", "", ""}},
+    {"SCALE", BTN_SEL, 1, 0, 1, {"ROOT", "SCALE", "TRACK", ""}},   /* (V3.0: KNOB 3 the selected track's IN / OUT) */
     {"CHORD", BTN_SEL, 1, 0, 1, {"CHORD TYPE", "VOICING", "", ""}},
     {"SONG", BTN_GLO, 1, 0, 1, {"SECTION", "PATTERN", "REPEATS", "MODE"}},
     {"HOME", BTN_HOME, 1, 1, 1, {"VOLUME", "CUTOFF", "RESONANCE", "FX"}},   /* (the track's: its LEVEL, its filter, its
@@ -1381,7 +1385,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
                          k == 2u ? &song_rep[clamp(song_sect, 0, SONG_N - 1)] : &song_mode;
     case PG_LFO: return k == 0u ? &trk[sel].lfo_rate : k == 1u ? &trk[sel].lfo_depth : k == 2u ? &trk[sel].lfo_dest :
                         &trk[sel].lfo_shape;
-    case PG_SCALE: return k == 0u ? &sc_root : k == 1u ? &sc_scale : 0;
+    case PG_SCALE: return k == 0u ? &sc_root : k == 1u ? &sc_scale : k == 2u ? &trk[sel].sc_out : 0;   /* (V3.0: KNOB 3 TRACK: IN, OUT) */
     case PG_CHORD: return k == 0u ? &trk[sel].ch_type : k == 1u ? &trk[sel].ch_voice : 0;
     case PG_ARP: return k == 0u ? &trk[sel].arp_mode : k == 1u ? &trk[sel].arp_rate : k == 2u ? &trk[sel].arp_oct :
                         &trk[sel].arp_gate;
@@ -1423,7 +1427,7 @@ static int32_t knob_max(uint32_t pg, uint32_t k)
     return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k == 3u ? 127 : k == 2u ? NVT - 1 : k ? 1 : (int32_t)NENG - 1) :
            pg == PG_GRID ? GRID_MAX[k] : pg == PG_PATTERN ? PATT_MAX[k] :
            pg == PG_SOUNDS ? (k == 0u ? SND_N - 1 : k == 1u ? NCAT - 1 : k == 2u ? (int32_t)NENG : 2) :
-           pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
+           pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k == 2u ? 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
            pg == PG_ARP ? (k == 0u ? NARPMODE - 1 : k == 1u ? NARPRATE - 1 : k == 2u ? 4 : 100) :
            pg == PG_LFO ? (k == 0u ? 127 : k == 1u ? 100 : k == 2u ? NLFODEST - 1 : NLFOSHAPE - 1) :
            pg == PG_SONG ? (k == 0u ? SONG_N - 1 : k == 1u ? SONG_END : k == 2u ? 16 : NSONGMODE - 1) :
@@ -1512,7 +1516,10 @@ static void knob_text(uint32_t pg, uint32_t k, char *s)   /* knob k's value on p
         else if (k == 2u) put_pc(s, v);
         else put_ms(s, 10u * pow2_q16((v * 33) >> 1));
         return;
-    case PG_SCALE: if (k < 2u) put_s(s, k ? SC_NAME[clamp(v, 0, NSCALE - 1)] : SC_NOTE[clamp(v, 0, 11)]); return;
+    case PG_SCALE:
+        if (k == 2u) put_s(s, v ? "OUT" : "IN");   /* (V3.0: TRACK) */
+        else if (k < 2u) put_s(s, k ? SC_NAME[clamp(v, 0, NSCALE - 1)] : SC_NOTE[clamp(v, 0, 11)]);
+        return;
     case PG_CHORD: if (k < 2u) put_s(s, k ? VC_NAME[clamp(v, 0, NVOICING - 1)] : CH_SHORT[clamp(v, 0, NCHORD - 1)]); return;
     case PG_SONG:
         if (k == 0u || k == 2u) put_u(s, (uint32_t)v + (k ? 0u : 1u));
@@ -1808,7 +1815,7 @@ static void knob_step(uint32_t pg, uint32_t k, int32_t d)   /* KNOB k + 1 on pag
     if (pg == PG_SOUND && k == 0u && sel_eng() == ENG_FM) undo_take(UK_SND | sel, -1);   /* FM's PATCH: its edits) */
     if (pg == PG_SOURCE && k == 0u) set_source(*p + d);
     else if (pg == PG_SOURCE && k == 1u) set_latch(*p + d);
-    else if (pg == PG_GRID && k == 0u && sc_scale > 0) *p = sc_walk(*p, d);   /* (a SCALE: its notes only) */
+    else if (pg == PG_GRID && k == 0u && sc_scale > 0 && sc_on(sel)) *p = sc_walk(*p, d);   /* (a SCALE: its notes only; an OUT track: any) */
     else if (pg == PG_GRID && k == 0u && !*p && d > 0) *p = 60;   /* NOTE from OFF: C4, then on from there */
     else *p = clamp(*p + d, lo, hi);
     clog_p(knob_src, pg, p, old);               /* (rc9: a track's mix: logged) */
@@ -1905,7 +1912,7 @@ static void cc_apply(const uint8_t *L, uint32_t val)   /* a linked CC: its param
         if (pg == PG_GRID && k == 0u) {         /* NOTE: the note (a SCALE: its nearest), 0 OFF */
             seq_step_t *st = grid_step();
             undo_take(UK_STEP | sel << 8 | (uint32_t)seq[sel].cursor, -1);
-            *p = v ? (int32_t)sc_snap((uint32_t)v) : 0;
+            *p = v ? (int32_t)sc_snap_t(sel, (uint32_t)v) : 0;
             grid_put();
             if (!*p) st->lmask = 0, st->chord = 0;
         } else if (pg == PG_MIX1) {
@@ -2092,7 +2099,7 @@ static void step_cp(seq_step_t *d, const seq_step_t *s)
 }
 static int32_t tl_note(uint32_t c)              /* a note near c, in the SCALE */
 {
-    return (int32_t)sc_snap((uint32_t)clamp((int32_t)c - 7 + (int32_t)tl_rnd(15), 1, 127));
+    return (int32_t)sc_snap_t(sel, (uint32_t)clamp((int32_t)c - 7 + (int32_t)tl_rnd(15), 1, 127));   /* (an OUT track: any note) */
 }
 static void seq_tool(uint32_t w, uint32_t base)
 {
@@ -2145,7 +2152,7 @@ static void seq_tool(uint32_t w, uint32_t base)
         for (m = 2 + (int32_t)tl_rnd(2), j = 0; j < m; j++) {
             seq_step_t *s = &P->st[tl_rnd((uint32_t)n)];
             int32_t dd = (tl_rnd(2) ? 1 : -1) * (1 + (int32_t)tl_rnd(2));
-            if (s->note && tl_rnd(3)) s->note = sc_scale > 0 ? sc_walk(s->note, dd) : clamp(s->note + dd, 1, 127);
+            if (s->note && tl_rnd(3)) s->note = sc_scale > 0 && sc_on(sel) ? sc_walk(s->note, dd) : clamp(s->note + dd, 1, 127);
             else if (s->note) step_off(s);
             else s->note = tl_note(c);
             if (!s->note) step_off(s);
@@ -2397,7 +2404,7 @@ static void app_main(void)
                                                  * turned, SEL + OCT- meanwhile: not) */
             trk[sel].chord = !trk[sel].chord;
             b_used |= 1u << BTN_SEL;
-            hd_say(trk[sel].chord ? "CHORD ON" : "CHORD OFF");
+            hd_say(!trk[sel].chord ? "CHORD OFF" : sc_on(sel) ? "CHORD ON" : "CHORD ON, TRACK OUT");   /* (V3.0: an OUT track ignores it) */
         }
         sel_held = b_down >> BTN_SEL & 1u;
         if ((b_down >> BTN_ARP & 1u) && !(b_used >> BTN_ARP & 1u) && fm1_ms - t_down[BTN_ARP] >= HOLD_MS) {
@@ -2501,13 +2508,13 @@ static void app_main(void)
                 b_used |= 1u << BTN_FX;
                 continue;
             }
-            n = sc_snap(base + k);              /* (a SCALE: its nearest note) */
+            n = sc_snap_t(sel, base + k);       /* (a SCALE: its nearest note; an OUT track: the key's own) */
             ch_last = (int32_t)n;
             if (rec && !(playing && trk[sel].arp)) {   /* REC: the note into the track's sequence (stopped: the
                                                  * cursor's step, the cursor on; playing: the nearest step), heard while
                                                  * held (ARP on, playing: the arp's notes instead, arp.c) */
                 int32_t i = playing ? seq_nearest(sel) : seq[sel].cursor;
-                if (i >= 0) seq_write(sel, i, n, trk[sel].chord ? chord_step(sel) : 0u);   /* (chord mode: a chord
+                if (i >= 0) seq_write(sel, i, n, chord_on(sel) ? chord_step(sel) : 0u);   /* (chord mode: a chord
                                                  * step, its chord as it is now) */
                 if (!playing) seq[sel].cursor = (seq[sel].cursor + 1) % clamp(seq[sel].steps, 1, SEQ_N);
             }
@@ -2589,7 +2596,7 @@ static void app_main(void)
             if (set.mch >= MCH_ALL) t = sel;
             else if (c - set.mch < NT) t = c - set.mch;
             else continue;                      /* (not one of the tracks' channels) */
-            n = sc_snap(d1);                    /* (a SCALE: its nearest note) */
+            n = sc_snap_t(t, d1);               /* (a SCALE: its nearest note; an OUT track: the note as it came) */
             if (on && t == sel) ch_last = (int32_t)n;
             if (off && (midi_held[d1] >> (4u + t) & 1u)) {   /* (V2) the off of a note that came again before it (a DAW's
                                                  * loop: the earlier one's off, late): passed over, the note goes on */
@@ -2625,14 +2632,14 @@ static void app_main(void)
             if (lat_trk[k] != sel || lat_src[k] == SRC_ARP) continue;   /* (the arp's: its keys, below) */
             if (lat_src[k] == SRC_KEY && id < 27u) {   /* (V3.0: a latched hand-played note: its key steady; the octave moved so its key plays
                                                  * another pitch now: the key blinks) */
-                if (trk[sel].latch && lat_root[k] != sc_snap(base + id)) blk |= 1u << id;
+                if (trk[sel].latch && lat_root[k] != sc_snap_t(sel, base + id)) blk |= 1u << id;
                 else lit |= 1u << id;
             } else if (o >= base && o < base + 27u) lit |= 1u << (o - base);
         }
         for (k = 0; k < arp[sel].n && k < ARP_N; k++) {   /* ARP: the keys (MIDI notes) in its list */
             uint32_t id = arp[sel].id[k], o = id >= MIDI_ID(0) ? id - MIDI_ID(0) : 255u;
             if (id < 27u) {                     /* (V3.0: the same for the arp's list: its root is the note the key played) */
-                if (trk[sel].latch && arp[sel].root[k] != sc_snap(base + id)) blk |= 1u << id;
+                if (trk[sel].latch && arp[sel].root[k] != sc_snap_t(sel, base + id)) blk |= 1u << id;
                 else lit |= 1u << id;
             } else if (o >= base && o < base + 27u) lit |= 1u << (o - base);
         }
