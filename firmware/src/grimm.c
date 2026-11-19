@@ -38,7 +38,9 @@
  *              MIDI note, a note step) plays its chord (scale.c); a step recorded in chord mode keeps its chord (a chord
  *              step, in the accent); (V3.0) SCALE's KNOB 3, TRACK: the selected track IN (follows the SCALE and chord mode) or OUT
  *              (its notes as they come: no snap, no walk on GRID / RANDOM / MUTATE, no chords: scale.c sc_on; saved: byte 26 bit 6
- *              of the track's 52, so slots and undo too); SEQ's pages, SEL held: the knobs lock the selected step's sound (the source's four;
+ *              of the track's 52, so slots and undo too); (V3.0) KNOB 4, MODE: MIX (every IN track follows the main ROOT / SCALE) or SOLO (every
+ *              IN track its own: KNOB 1-2 show and set the selected track's own, scale.c sc_rt / sc_st; saved with the project only, each
+ *              track's own as a code in spare bits of its FM patch and its byte 46: store.c own_pk); SEQ's pages, SEL held: the knobs lock the selected step's sound (the source's four;
  *              a mark in the grid), + OCT-: its locks cleared; (V2) SEL held + OCT+, any page: the track's LATCH
  *              on / off
  *   GLO        SONG (the chain: up to 16 steps, each a slot A..D and its REPEATS, or END; SECTION, PATTERN, REPEATS,
@@ -871,7 +873,7 @@ static void note_on(uint32_t t, uint32_t id, uint32_t note, uint32_t src, int ec
     ns[0] = (uint8_t)note, n = 1;
     if (sc_on(t)) {                             /* (V3.0: an OUT track plays the note alone: no chord mode, no chord steps) */
         if (ch < 0 && trk[t].chord) n = chord_notes(t, note, ns);
-        else if (ch > 0) n = chord_notes_tv(ch & 15, ch >> 4 & 7, note, ns);
+        else if (ch > 0) n = chord_notes_tv(t, ch & 15, ch >> 4 & 7, note, ns);
     }
     if (src == SRC_GEN && gen_hi) {             /* (V2: GENERATE's chord: its notes past the range folded in by octaves
                                                  * (in the SCALE still), the same twice once) */
@@ -1263,7 +1265,7 @@ static const page_t PAGES[NPAGE] = {
     {"SOURCE", BTN_EDIT, 1, 1, 1, {"SOURCE", "LATCH", "", "GLIDE"}},   /* (V2: VOICE: KNOB 3 its TYPE; KNOB 4 GLIDE) */
     {"ENV", BTN_ENV, 1, 1, 1, {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}},
     {"LFO", BTN_LFO, 1, 1, 1, {"RATE", "DEPTH", "DESTINATION", "SHAPE"}},
-    {"SCALE", BTN_SEL, 1, 0, 1, {"ROOT", "SCALE", "TRACK", ""}},   /* (V3.0: KNOB 3 the selected track's IN / OUT) */
+    {"SCALE", BTN_SEL, 1, 0, 1, {"ROOT", "SCALE", "TRACK", "MODE"}},   /* (V3.0: KNOB 3 the selected track's IN / OUT, KNOB 4 MIX / SOLO) */
     {"CHORD", BTN_SEL, 1, 0, 1, {"CHORD TYPE", "VOICING", "", ""}},
     {"SONG", BTN_GLO, 1, 0, 1, {"SECTION", "PATTERN", "REPEATS", "MODE"}},
     {"HOME", BTN_HOME, 1, 1, 1, {"VOLUME", "CUTOFF", "RESONANCE", "FX"}},   /* (the track's: its LEVEL, its filter, its
@@ -1385,7 +1387,9 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
                          k == 2u ? &song_rep[clamp(song_sect, 0, SONG_N - 1)] : &song_mode;
     case PG_LFO: return k == 0u ? &trk[sel].lfo_rate : k == 1u ? &trk[sel].lfo_depth : k == 2u ? &trk[sel].lfo_dest :
                         &trk[sel].lfo_shape;
-    case PG_SCALE: return k == 0u ? &sc_root : k == 1u ? &sc_scale : k == 2u ? &trk[sel].sc_out : 0;   /* (V3.0: KNOB 3 TRACK: IN, OUT) */
+    case PG_SCALE: return k == 2u ? &trk[sel].sc_out : k == 3u ? &sc_mode :   /* (V3.0: KNOB 3 TRACK: IN, OUT; KNOB 4 MODE: MIX, SOLO) */
+                          k == 0u ? (sc_mode && sc_on(sel) && trk[sel].sc_has ? &trk[sel].sc_or : &sc_root) :   /* (SOLO: the selected IN track's own ROOT, SCALE) */
+                          k == 1u ? (sc_mode && sc_on(sel) && trk[sel].sc_has ? &trk[sel].sc_os : &sc_scale) : 0;
     case PG_CHORD: return k == 0u ? &trk[sel].ch_type : k == 1u ? &trk[sel].ch_voice : 0;
     case PG_ARP: return k == 0u ? &trk[sel].arp_mode : k == 1u ? &trk[sel].arp_rate : k == 2u ? &trk[sel].arp_oct :
                         &trk[sel].arp_gate;
@@ -1427,7 +1431,7 @@ static int32_t knob_max(uint32_t pg, uint32_t k)
     return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k == 3u ? 127 : k == 2u ? NVT - 1 : k ? 1 : (int32_t)NENG - 1) :
            pg == PG_GRID ? GRID_MAX[k] : pg == PG_PATTERN ? PATT_MAX[k] :
            pg == PG_SOUNDS ? (k == 0u ? SND_N - 1 : k == 1u ? NCAT - 1 : k == 2u ? (int32_t)NENG : 2) :
-           pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k == 2u ? 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
+           pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k >= 2u ? 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
            pg == PG_ARP ? (k == 0u ? NARPMODE - 1 : k == 1u ? NARPRATE - 1 : k == 2u ? 4 : 100) :
            pg == PG_LFO ? (k == 0u ? 127 : k == 1u ? 100 : k == 2u ? NLFODEST - 1 : NLFOSHAPE - 1) :
            pg == PG_SONG ? (k == 0u ? SONG_N - 1 : k == 1u ? SONG_END : k == 2u ? 16 : NSONGMODE - 1) :
@@ -1518,6 +1522,7 @@ static void knob_text(uint32_t pg, uint32_t k, char *s)   /* knob k's value on p
         return;
     case PG_SCALE:
         if (k == 2u) put_s(s, v ? "OUT" : "IN");   /* (V3.0: TRACK) */
+        else if (k == 3u) put_s(s, v ? "SOLO" : "MIX");   /* (V3.0: MODE) */
         else if (k < 2u) put_s(s, k ? SC_NAME[clamp(v, 0, NSCALE - 1)] : SC_NOTE[clamp(v, 0, 11)]);
         return;
     case PG_CHORD: if (k < 2u) put_s(s, k ? VC_NAME[clamp(v, 0, NVOICING - 1)] : CH_SHORT[clamp(v, 0, NCHORD - 1)]); return;
@@ -1815,7 +1820,7 @@ static void knob_step(uint32_t pg, uint32_t k, int32_t d)   /* KNOB k + 1 on pag
     if (pg == PG_SOUND && k == 0u && sel_eng() == ENG_FM) undo_take(UK_SND | sel, -1);   /* FM's PATCH: its edits) */
     if (pg == PG_SOURCE && k == 0u) set_source(*p + d);
     else if (pg == PG_SOURCE && k == 1u) set_latch(*p + d);
-    else if (pg == PG_GRID && k == 0u && sc_scale > 0 && sc_on(sel)) *p = sc_walk(*p, d);   /* (a SCALE: its notes only; an OUT track: any) */
+    else if (pg == PG_GRID && k == 0u && sc_st(sel) > 0 && sc_on(sel)) *p = sc_walk_t(sel, *p, d);   /* (a SCALE: its notes only; an OUT track: any) */
     else if (pg == PG_GRID && k == 0u && !*p && d > 0) *p = 60;   /* NOTE from OFF: C4, then on from there */
     else *p = clamp(*p + d, lo, hi);
     clog_p(knob_src, pg, p, old);               /* (rc9: a track's mix: logged) */
@@ -2152,7 +2157,7 @@ static void seq_tool(uint32_t w, uint32_t base)
         for (m = 2 + (int32_t)tl_rnd(2), j = 0; j < m; j++) {
             seq_step_t *s = &P->st[tl_rnd((uint32_t)n)];
             int32_t dd = (tl_rnd(2) ? 1 : -1) * (1 + (int32_t)tl_rnd(2));
-            if (s->note && tl_rnd(3)) s->note = sc_scale > 0 && sc_on(sel) ? sc_walk(s->note, dd) : clamp(s->note + dd, 1, 127);
+            if (s->note && tl_rnd(3)) s->note = sc_st(sel) > 0 && sc_on(sel) ? sc_walk_t(sel, s->note, dd) : clamp(s->note + dd, 1, 127);
             else if (s->note) step_off(s);
             else s->note = tl_note(c);
             if (!s->note) step_off(s);
@@ -2257,6 +2262,10 @@ static void app_main(void)
         uint8_t st, d1, d2;
         int32_t d;
         platform_poll();
+        if (sc_mode)                            /* (V3.0: SCALE's MODE SOLO: a track with no own scale yet (MIX -> SOLO, a slot or project made before) gets a copy of the main
+                                                 * one: nothing changes key; the audio side treats it as the main's meanwhile) */
+            for (k = 0; k < NT; k++)
+                if (!trk[k].sc_has) trk[k].sc_or = sc_root, trk[k].sc_os = sc_scale, trk[k].sc_has = 1;
 #ifdef DINGHY_HOST
         if (host_theme_set >= 0) {              /* (a test script's "theme N": as the knob or the editor sets it) */
             if (host_theme_set & 0x100) sy_glow = host_theme_set & 1;

@@ -837,21 +837,21 @@ static void bp_sel(void)                        /* SCALE, CHORD: the keys from t
     uint32_t base = KEY0 + (uint32_t)(12 * ui_oct), r, n, i, k, lit = 0;
     uint8_t ns[CH_MAX];
     char sc[24], cn[24], rg[12], in[24], *e;
-    r = ch_last >= (int32_t)base && ch_last < (int32_t)base + 27 ? (uint32_t)ch_last : base + (uint32_t)(clamp(sc_root, 0, 11) + 12 - (int32_t)(base % 12u)) % 12u;
+    r = ch_last >= (int32_t)base && ch_last < (int32_t)base + 27 ? (uint32_t)ch_last : base + (uint32_t)(sc_rt(sel) + 12 - (int32_t)(base % 12u)) % 12u;
     if (sc_on(sel)) n = chord_notes(sel, r, ns);
     else ns[0] = (uint8_t)r, n = 1;             /* (V3.0: an OUT track: the note alone) */
     for (i = 0; i < n; i++)
         if (ns[i] >= base && ns[i] < base + 27u) lit |= 1u << (ns[i] - base);
-    e = put_s(put_s(sc, SC_NOTE[clamp(sc_root, 0, 11)]), " ");
-    put_s(e, SC_NAME[clamp(sc_scale, 0, NSCALE - 1)]);
+    e = put_s(put_s(sc, SC_NOTE[sc_rt(sel)]), " ");   /* (V3.0: SOLO: the selected track's own scale) */
+    put_s(e, SC_NAME[sc_st(sel)]);
     ui_note(put_s(ui_note(rg, base), "-"), base + 26u);
     if (sc_on(sel)) chord_name(sel, r, cn);
     else put_s(cn, SC_NOTE[r % 12u]);           /* (V3.0: an OUT track: the note's name) */
     if (!sc_on(sel)) put_s(in, "OUT: AS PLAYED");
     else if (!trk[sel].chord) put_s(in, "CHORD OFF: HOLD SEL");
     else {
-        for (i = 0, k = 1; i < n; i++) k &= (uint32_t)sc_in(ns[i]);
-        put_s(put_s(put_u(in, n), n == 1u ? " NOTE" : " NOTES"), k && sc_scale > 0 ? " IN KEY" : "");
+        for (i = 0, k = 1; i < n; i++) k &= (uint32_t)sc_in_t(sel, ns[i]);
+        put_s(put_s(put_u(in, n), n == 1u ? " NOTE" : " NOTES"), k && sc_st(sel) > 0 ? " IN KEY" : "");
     }
     bp_ground(1);
     if (page == PG_CHORD) bp_head(cn, rg, UI_M);
@@ -861,14 +861,14 @@ static void bp_sel(void)                        /* SCALE, CHORD: the keys from t
             int32_t ix = (int32_t)(k / 12u) * 7 + WI[k % 12u], x = 13 + ix * 13;
             bp_r(x, 30, 12, 80, ix & 1 ? BP_C2 : BP_C3);
             if (lit >> k & 1u) bp_r(x + 1, 94, 10, 10, ui_acc);
-            else if (sc_in((int32_t)(base + k))) bp_r(x + 1, 94, 10, 10, BP_INK);
+            else if (sc_in_t(sel, (int32_t)(base + k))) bp_r(x + 1, 94, 10, 10, BP_INK);
         }
     for (k = 0; k < 27u; k++)
         if (WI[k % 12u] < 0) {
             int32_t x = 13 + ((int32_t)(k / 12u) * 7 + WI[(k - 1u) % 12u] + 1) * 13 - 5;
             bp_r(x, 30, 8, 48, BP_MIN ? MN_BKEY : UI_K);
             if (lit >> k & 1u) bp_r(x + 2, 64, 4, 4, ui_acc);
-            else if (sc_in((int32_t)(base + k))) bp_r(x + 2, 64, 4, 4, BP_ON);
+            else if (sc_in_t(sel, (int32_t)(base + k))) bp_r(x + 2, 64, 4, 4, BP_ON);
         }
     bp_val(12, 140, page == PG_CHORD ? sc : cn, 110, page == PG_CHORD ? BP_INK : chord_on(sel) ? ui_acc : UI_M, 0);
     bp_ttr(224, 131, in, &BRT12, UI_M);

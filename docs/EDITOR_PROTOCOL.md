@@ -199,6 +199,11 @@ SHAPE 0 SINE, 1 TRIANGLE, 2 SAW UP, 3 SAW DOWN, 4 SQUARE, 5 RANDOM, 6 DRIFT.
 
 **An FM patch (32 bytes):** byte 0 ALGO (0–31) + `0x80` (0: none, the PATCH as built), byte 1 FEEDBACK (0–7), then a
 row of 5 an operator, OP1 first: RATIO (0–31, 0 = 0.5), FINE, LEVEL, ATTACK, DECAY (0–99).
+**In a slot's and the working project's FM patches (not in a sound's) V3.0 keeps a track's own SCALE** (SCALE page's MODE SOLO): byte 0 bits 5–6 and byte 1 bits 3–7, with
+bit 3 of the track's byte 46 (below), are an 8-bit code N: 0 none, else 1 + ROOT × 14 + SCALE (ROOT 0–11, SCALE 0–13; 1–168; more reads as 0). Every firmware masks those bits
+away (ALGO & 31, FEEDBACK & 7, OCTAVES & 7), every save before has 0 there. A page that rewrites these records keeps them (the editor page copies them whole). The
+main ROOT / SCALE and MODE (0 MIX, 1 SOLO) are in the working project only: its bytes 224–227 (after the tracks' 208 and the effects' 16): 226 bits 4–7 ROOT, 227 bits 4–7
+SCALE, 227 bit 2 MODE (the slot in use and the selected track in the low bits).
 
 ## A slot (2532 bytes)
 
@@ -226,7 +231,7 @@ row of 5 an operator, OP1 first: RATIO (0–31, 0 = 0.5), FINE, LEVEL, ATTACK, D
 | 38–42 | LEVEL, DLY SEND, REV SEND, GRAIN SEND, PAN (0–127, PAN 64 the middle) |
 | 43 | the chord byte |
 | 44 | ARP: bit 7 on; bits 0–6 MODE (0 UP, 1 DOWN, 2 UP-DOWN, 3 RANDOM, 4 AS PLAYED, 5 CHORD) |
-| 45–47 | ARP RATE (0–8: 1/1 1/2 1/4 1/8 1/16 1/32 1/4T 1/8T 1/16T), OCTAVES (1–4; bits 5–6: the TAPE SEND's top two bits, V2; GR!MM 1.0: 0), GATE (10–100) |
+| 45–47 | ARP RATE (0–8: 1/1 1/2 1/4 1/8 1/16 1/32 1/4T 1/8T 1/16T), OCTAVES (1–4; bits 5–6: the TAPE SEND's top two bits, V2; GR!MM 1.0: 0; **byte 46 bit 3: bit 7 of a track's own SCALE code, V3.0, see the FM patch**), GATE (10–100) |
 | 48–51 | LFO: RATE, DEPTH, DESTINATION, SHAPE |
 
 **A sequence (260 bytes):** byte 0 STEPS (1–64), 1 DIVISION (0–7), 2 SWING (0–127), 3 PLAY MODE; then 64 steps of 4

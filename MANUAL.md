@@ -235,13 +235,14 @@ The **SEL light** shows the chord mode of the selected track, on every page: **l
 |---|---|
 | ![SEL > SCALE](docs/screens/scale.png) | ![SEL > CHORD](docs/screens/chord.png) |
 
-| Page | KNOB 1 | KNOB 2 | KNOB 3 |
-|---|---|---|---|
-| SCALE | ROOT (C–B) | SCALE | TRACK (IN / OUT) |
-| CHORD | CHORD TYPE | VOICING | |
+| Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+|---|---|---|---|---|
+| SCALE | ROOT (C–B) | SCALE | TRACK (IN / OUT) | MODE (MIX / SOLO) |
+| CHORD | CHORD TYPE | VOICING | | |
 
 - **SCALE** (shared by all tracks): OFF, NATURAL MINOR, MAJOR, DORIAN, PHRYGIAN, LYDIAN, MIXOLYDIAN, LOCRIAN, HARMONIC MINOR, PHRYGIAN DOMINANT, HUNGARIAN MINOR, DOUBLE HARMONIC, MINOR PENTATONIC, MAJOR PENTATONIC. With a scale set, every key snaps to the nearest note in it.
 - **TRACK** (per track, SCALE page KNOB 3): **IN** (the default) = the selected track follows the SCALE and its chord mode, as above. **OUT** = it plays exactly the notes it gets: its keys, MIDI notes, recorded steps, GENERATE and ARP are not bent to the scale, chord mode does nothing (a key, a MIDI note, an arp or a GENERATE note is one note, and a chord step already in its pattern plays its note alone), and GRID's NOTE knob and SEQ's RANDOM and MUTATE move by semitones. ROOT and SCALE stay shared; the other tracks are not affected. The header says **SCALE OUT** (**CHORD OUT**) on an OUT track, and HOME shows **OUT** under the track's name where **CHD** would be. It is saved with the project and the slots (older projects load as IN), and a sound loaded on PRESETS never changes it. A track that is OUT keeps its chord mode switch, CHORD TYPE and VOICING, so they are there again when it goes back IN.
+- **MODE** (one setting for the whole project, SCALE page KNOB 4): **MIX** (the default) = every IN track follows the shared ROOT and SCALE, as above. **SOLO** = every IN track has its own ROOT and SCALE: with a track selected, KNOB 1 and KNOB 2 show and set *that track's* own (the header reads **SCALE SOLO**). Everything that follows the scale follows the track's own: its keys, MIDI notes, recorded steps, GENERATE, GRID's NOTE knob, SEQ's RANDOM and MUTATE, and the SCALE chord type and the chord steps. An OUT track stays outside in both modes (its KNOB 1 and KNOB 2 set the shared ones). The first time you switch to SOLO, every track that has no scale of its own yet gets a copy of the shared one, so nothing changes key; a track that already has its own keeps it, and the own scales are kept (but ignored) in MIX, so MIX → SOLO → MIX → SOLO loses nothing. Each track's own scale is saved with the project, the slots and undo like its chord type; MODE and the shared ROOT and SCALE are saved with the project only, never in a slot. A MIDI-learned ROOT or SCALE knob acts on what KNOB 1 and KNOB 2 show for its track. Projects from before load in MIX, with no own scales.
 - **CHORD TYPE** (per track): SCALE (the scale's own chord on that note, always in key), MIN, MAJ, SUS2, SUS4, FIFTH, MIN7, MAJ7, DIM, ADD9, CLUSTER
 - **VOICING:** CLOSE, OPEN, SPREAD, +OCT, DROP
 

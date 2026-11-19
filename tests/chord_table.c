@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdio.h>
 static int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
-static struct { int32_t ch_type, ch_voice; } trk[4];
+static struct { int32_t chord, ch_type, ch_voice, sc_out, sc_has, sc_or, sc_os; } trk[4];
 static char *put_s(char *s, const char *t) { while (*t) *s++ = *t++; *s = 0; return s; }
 #include "scale.c"
 int main(void)
@@ -19,7 +19,7 @@ int main(void)
     for (ty = 0; ty < NCHORD; ty++)
         for (vo = 0; vo < NVOICING; vo++)
             for (r = 0; r < 128; r++) {
-                n = chord_notes_tv(ty, vo, (uint32_t)r, out);
+                n = chord_notes_tv(0, ty, vo, (uint32_t)r, out);
                 printf("%d %d %d %u", ty, vo, r, n);
                 for (i = 0; i < n; i++) printf(" %u", out[i]);
                 printf("\n");

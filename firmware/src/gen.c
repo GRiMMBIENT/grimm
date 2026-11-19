@@ -71,12 +71,12 @@ static uint32_t gen_snap(uint32_t t, uint32_t n, uint32_t lo, uint32_t hi)   /* 
 {
     uint32_t m;
     if (!sc_on(t)) return n;
-    m = sc_snap(n);
+    m = sc_snap_t(t, n);
     if (m < lo)
-        for (m = lo; m < hi && !sc_in((int32_t)m); m++)
+        for (m = lo; m < hi && !sc_in_t(t, (int32_t)m); m++)
             ;
     if (m > hi)
-        for (m = hi; m > lo && !sc_in((int32_t)m); m--)
+        for (m = hi; m > lo && !sc_in_t(t, (int32_t)m); m--)
             ;
     return m;
 }

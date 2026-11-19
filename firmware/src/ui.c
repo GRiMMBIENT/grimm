@@ -169,7 +169,7 @@ static void ui_head_text(void)
     }
     if (P->btn == BTN_SEL)                      /* (Scale: the chord mode, the track on the right; V3.0: an OUT track: "SCALE OUT", "CHORD OUT") */
         put_s(ui_hl, !sc_on(sel) ? (page == PG_CHORD ? "CHORD OUT" : "SCALE OUT") :
-              page == PG_CHORD ? (trk[sel].chord ? "CHORD ON" : "CHORD OFF") : trk[sel].chord ? "SCALE CHORD" : "SCALE");
+              page == PG_CHORD ? (trk[sel].chord ? "CHORD ON" : "CHORD OFF") : sc_mode ? "SCALE SOLO" : trk[sel].chord ? "SCALE CHORD" : "SCALE");   /* (V3.0: SOLO: "SCALE SOLO") */
     for (p = 0; p < NPAGE; p++)                 /* its number in the button's round: "1/2" */
         if (PAGES[p].btn == P->btn && pg_on(p)) {
             n++;
@@ -434,6 +434,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         return;
     case PG_SCALE:
         if (k == 2u) put_s(S->val, v ? "OUT" : "IN");   /* (V3.0: the selected track's TRACK) */
+        else if (k == 3u) put_s(S->val, v ? "SOLO" : "MIX");   /* (V3.0: MODE) */
         else put_s(S->val, k ? SC_SHORT[clamp(v, 0, NSCALE - 1)] : SC_NOTE[clamp(v, 0, 11)]);
         return;
     case PG_SONG:
@@ -1581,7 +1582,7 @@ static void pic_grid(void)                      /* Seq: the 64 steps of the trac
     ui_text(148, 93, st, 1, UI_L);
     if (!sc_on(sel)) ui_text(148, 105, "TRACK OUT", 1, UI_M);   /* (V3.0: an OUT track plays every step as its note) */
     else if (P->st[cur].note && P->st[cur].chord) {   /* the selected step's chord: a chord step's own, "CHORD Cm7" */
-        chord_name_tv(P->st[cur].chord & 15, (uint32_t)P->st[cur].note, st);
+        chord_name_tv(sel, P->st[cur].chord & 15, (uint32_t)P->st[cur].note, st);
         if (ui_len(st) <= 5) ui_text(196, 105, st, 1, ui_acc), ui_text(148, 105, "CHORD", 1, UI_M);
         else ui_text(148, 105, st, 1, ui_acc);
     } else if (!trk[sel].chord) ui_text(148, 105, "CHORD OFF", 1, UI_M);   /* (a note step: the track's chord mode) */
@@ -1647,25 +1648,25 @@ static void pic_sel(void)                       /* Scale: the keys (the scale's 
     char l[32], rg[12], *e;
     int32_t x;
     r = ch_last >= (int32_t)base && ch_last < (int32_t)base + 27 ? (uint32_t)ch_last :
-        base + (uint32_t)(clamp(sc_root, 0, 11) + 12 - (int32_t)(base % 12u)) % 12u;
+        base + (uint32_t)(sc_rt(sel) + 12 - (int32_t)(base % 12u)) % 12u;
     if (sc_on(sel)) n = chord_notes(sel, r, ns);
     else ns[0] = (uint8_t)r, n = 1;             /* (V3.0: an OUT track: the note alone) */
     for (i = 0; i < n; i++)
         if (ns[i] >= base && ns[i] < base + 27u) lit |= 1u << (ns[i] - base);
-    e = put_s(put_s(l, SC_NOTE[clamp(sc_root, 0, 11)]), " ");
-    put_s(e, SC_NAME[clamp(sc_scale, 0, NSCALE - 1)]);
+    e = put_s(put_s(l, SC_NOTE[sc_rt(sel)]), " ");   /* (V3.0: SOLO: the selected track's own scale) */
+    put_s(e, SC_NAME[sc_st(sel)]);
     ui_note(put_s(ui_note(rg, base), "-"), base + 26u);   /* (the keys' range: "F3-G5") */
     ui_caption(l, rg);
     for (k = 0; k < 27u; k++)                   /* the white keys, then the black ones over them */
         if (WI[k % 12u] >= 0) {
             x = 12 + ((int32_t)(k / 12u) * 7 + WI[k % 12u]) * 27 / 2;
-            ui_rect(x, 42, 12, 72, lit >> k & 1u ? ui_acc : sc_in((int32_t)(base + k)) ? UI_L : UI_M);
+            ui_rect(x, 42, 12, 72, lit >> k & 1u ? ui_acc : sc_in_t(sel, (int32_t)(base + k)) ? UI_L : UI_M);
         }
     for (k = 0; k < 27u; k++)
         if (WI[k % 12u] < 0) {
             x = 12 + (((int32_t)(k / 12u) * 7 + WI[(k - 1u) % 12u] + 1) * 27 - 10) / 2;
             ui_rect(x, 42, 9, 43, UI_K);
-            ui_rect(x + 1, 42, 7, 42, lit >> k & 1u ? ui_acc : sc_in((int32_t)(base + k)) ? UI_M : UI_D);
+            ui_rect(x + 1, 42, 7, 42, lit >> k & 1u ? ui_acc : sc_in_t(sel, (int32_t)(base + k)) ? UI_M : UI_D);
         }
     if (sc_on(sel)) chord_name(sel, r, l);
     else put_s(l, SC_NOTE[r % 12u]);            /* (V3.0: an OUT track: the note's name) */
@@ -1673,8 +1674,8 @@ static void pic_sel(void)                       /* Scale: the keys (the scale's 
     if (!sc_on(sel)) put_s(l, "OUT: AS PLAYED");
     else if (!trk[sel].chord) put_s(l, "OFF: HOLD SEL");
     else {
-        for (i = 0, k = 1; i < n; i++) k &= (uint32_t)sc_in(ns[i]);   /* (all of them in the scale: IN KEY) */
-        put_s(put_s(put_u(l, n), n == 1u ? " NOTE" : " NOTES"), k && sc_scale > 0 ? " IN KEY" : "");
+        for (i = 0, k = 1; i < n; i++) k &= (uint32_t)sc_in_t(sel, ns[i]);   /* (all of them in the scale: IN KEY) */
+        put_s(put_s(put_u(l, n), n == 1u ? " NOTE" : " NOTES"), k && sc_st(sel) > 0 ? " IN KEY" : "");
     }
     if (x + 8 * ui_len(l) > 228) {              /* (a long name: the short of it) */
         if (chord_on(sel)) put_s(put_u(l, n), " NOTES");
@@ -2064,7 +2065,7 @@ static uint32_t ui_pic_key(void)
                                                  * MIXER 1's FX0) */
             UI_H(trk[t].ftype), UI_H(trk[t].fpos), UI_H(trk[t].chord), UI_H(trk[t].sc_out);
     UI_H(trk[sel].fm_alg), UI_H(trk[sel].fm_fb), UI_H(fm_op), UI_H(trk[sel].p[ENG_FM][0]);
-    UI_H(trk[sel].latch), UI_H(trk[sel].chord), UI_H(trk[sel].ch_type), UI_H(trk[sel].ch_voice), UI_H(sc_root), UI_H(sc_scale);
+    UI_H(trk[sel].latch), UI_H(trk[sel].chord), UI_H(trk[sel].ch_type), UI_H(trk[sel].ch_voice), UI_H(sc_root), UI_H(sc_scale), UI_H(sc_mode), UI_H(trk[sel].sc_has), UI_H(trk[sel].sc_or), UI_H(trk[sel].sc_os);
     if (PAGES[page].btn == BTN_SEL) UI_H(ch_last), UI_H(ui_oct);
     UI_H(trk_quiet);
     if (page == PG_PERFORM) {                   /* (V2: GENERATE's tiles too) */

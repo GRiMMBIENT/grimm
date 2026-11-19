@@ -130,8 +130,12 @@ static void compat_exit(void)                   /* firmware/src/host.c: at the e
 
 /* (V3.0, host.c "T work FILE") a working project as the editor protocol's object 9 gives it (WORK_PK bytes), loaded as the power-on load does:
  * the tracks, the effects, the tempo, the slot in use, the song, MASTER and DRIVE (tests/levels_test.py: a device's project replayed) */
-static void host_work_in(const uint8_t *p, uint32_t n)
+static void host_work_in(const uint8_t *p, uint32_t n)   /* (V3.0: an older version's too, by its length: tests/scaletrack_test.py: no FM patches in it) */
 {
-    if (n != WORK_PK) { printf("work: %u bytes, not %u\n", n, (unsigned)WORK_PK); return; }
-    uk_work(p, UW_GLOBALS | UW_CHAIN, OBJ_VERS[0]);
+    uint32_t v;
+    for (v = 0; v < NOBJV; v++) {
+        const uint16_t *r = OBJ_VERS[v];
+        if (WORK_LEN(r[1], r[2], r[3], r[4], r[5], r[6]) == n) { uk_work(p, UW_GLOBALS | UW_CHAIN, r); return; }
+    }
+    printf("work: %u bytes, not %u\n", n, (unsigned)WORK_PK);
 }

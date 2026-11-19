@@ -469,6 +469,12 @@ check(saved === null, `settings: ${saved ? `saved at ${saved.ms} ms` : "not save
       const s = slotFromWork(w, pats), s2 = slotWithPatterns(s, pats);
       check((s[4 + 52 + 26] & 0x40) === 0x40 && (s[4 + 2 * 52 + 26] & 0x40) === 0 && (s2[4 + 52 + 26] & 0x40) === 0x40,
             "sequencer: a slot made of a project whose T2 is OUT of the scale keeps SCALE's TRACK (byte 26 bit 6 of the track), T3 (IN) too; rewriting its patterns keeps it");
+      const o = Uint8Array.from(work0);                      // (V3.0: a track's own SCALE, MODE SOLO: a code in byte 0 bits 5-6 and byte 1 bits 3-7 of the track's FM patch (work 2440 + 32 t) and byte 46 bit 3 of the track)
+      o[2440 + 32] |= 0x60, o[2441 + 32] |= 0x38, o[2 * 52 + 46] |= 8, o[227] |= 4;   // (T2: code 31; T3: its top bit; MODE SOLO)
+      const q = slotFromWork(o, pats), q2 = slotWithPatterns(q, pats);
+      check((q[2404 + 32] & 0x60) === 0x60 && (q[2405 + 32] & 0xf8) === 0x38 && (q[4 + 2 * 52 + 46] & 8) === 8 && eq([...q2.subarray(4, 212)], [...o.subarray(0, 208)]) &&
+            eq([...q2.subarray(2404)], [...o.subarray(2440, 2568)]),
+            "sequencer: a slot made of a project with own scales (FM patch bits, byte 46 bit 3) keeps every bit, and rewriting its patterns too; the editor never touches them");
     }
     await cl.canWrite(OBJ.SLOT + 1, slot0, info.fmt);
     await cl.put(OBJ.SLOT + 1, slot0, info.fmt);
