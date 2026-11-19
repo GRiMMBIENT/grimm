@@ -8,5 +8,6 @@
 /* GR!MM's saves (store.c): six sectors where Felucca keeps data an app writes (its storage.c flash map: its preset banks'
  * last sector, its autosave pair and voice bank above the update's staging, its globals beside the settings), none in the
  * sample area */
+#include "fl_blank.h"
 #define SAVE_NSECT 6u
 static const uint32_t SAVE_SECT[SAVE_NSECT] = {0xDF000u, 0xE5000u, 0xE6000u, 0xE7000u, 0xFD000u, 0xFE000u};

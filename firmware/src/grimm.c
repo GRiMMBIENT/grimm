@@ -517,6 +517,46 @@ static void out_usb16(const int32_t *o, int32_t *u, uint32_t n)   /* (V2) n of t
     }
 }
 
+/* ---- (V3.0) the output's level and the fade around the flash's stalls. A flash erase (~17 ms) and a page program (~2 ms) stop the audio (the interrupts are off, the code
+ * runs from the flash that is busy): the DMA's two halves (5.8 ms each) run dry and play stale audio: a pop. So (1) every block's peak after the whole chain (the effects,
+ * MASTER, DRIVE, the limiter) is measured: out_loud_t, when it last reached -60 dBFS (OUTQ_Q15: 33 of the 16-bit USB copy's 32767, whose full scale is the app's ceiling,
+ * OUT_FS); the saves wait for it quiet 1 s (save_gate); (2) around a flash window that is not silent (fg_begin / fg_end) the output is faded out over one block, held at
+ * zeros (fd_zero blocks: the DMA's halves both zero, so a stall replays silence) and faded in over one block after: linear, no step (the gain moves one step a sample from
+ * and to 1), measured BEFORE the fade (the muted output does not count as quiet) */
+#define OUTQ_Q15 33u
+static volatile uint32_t out_loud_t = 0xFFFE0000u;   /* audio: fm1_ms when a block's peak last reached OUTQ_Q15 (at power-on: long ago) */
+static volatile uint32_t fd_req;                /* main loop: 1 = the output muted for a flash window */
+static volatile uint32_t fd_zero;               /* audio: the blocks of zeros since the fade out (2: both DMA halves hold silence) */
+static volatile uint32_t fd_fades;              /* audio: the fades out made (tests/savequiet_test.py) */
+static uint32_t fd_open = 1;                    /* audio: the output open (1), faded out or muted (0) */
+static void out_fade(int32_t *out, uint32_t n)
+{
+    uint32_t i, step = 32768u / n;
+    for (i = 0; i < 2u * n; i++)                /* the level: any word at -60 dBFS (as Q15) or more */
+        if (((uint32_t)(out[i] < 0 ? -out[i] : out[i]) >> 7) >= OUTQ_Q15) {
+            out_loud_t = fm1_ms;
+            break;
+        }
+    if (fd_req && fd_open) {                    /* muted now: this block fades out, 1 -> 0 (a step of the ramp a sample) */
+        for (i = 0; i < n; i++) {
+            int32_t g = (int32_t)(32768u - (i + 1u) * step);
+            out[2u * i] = ((out[2u * i] >> 7) * g >> 15) << 7;
+            out[2u * i + 1u] = ((out[2u * i + 1u] >> 7) * g >> 15) << 7;
+        }
+        fd_open = 0, fd_zero = 0, fd_fades++;
+    } else if (fd_req) {                        /* held: zeros */
+        for (i = 0; i < 2u * n; i++) out[i] = 0;
+        if (fd_zero < 1000u) fd_zero++;
+    } else if (!fd_open) {                      /* let go: this block fades in, 0 -> 1 */
+        for (i = 0; i < n; i++) {
+            int32_t g = (int32_t)(i * step);
+            out[2u * i] = ((out[2u * i] >> 7) * g >> 15) << 7;
+            out[2u * i + 1u] = ((out[2u * i + 1u] >> 7) * g >> 15) << 7;
+        }
+        fd_open = 1, fd_zero = 0;
+    }
+}
+
 static void app_audio(int32_t *out, uint32_t n)
 {
     static uint32_t sum, cnt, reset_seen, cs_sum[CS_N];
@@ -578,6 +618,7 @@ static void app_audio(int32_t *out, uint32_t n)
         if (a > host_out_hold) host_out_hold = a;
     }
 #endif
+    out_fade(out, n);                           /* (V3.0) the level, the fade around a flash window */
     CS_MARK(CS_MASTER);
 #undef CS_MARK
     for (i = 0; i < 2u * n; i += 32u) {         /* (the output's peaks, left and right, roughly: HOME's eye) */
@@ -938,6 +979,42 @@ static int quiet(void)                          /* nothing sounds, not even a re
                                                  * editor's writes go on; the flash's ~50 ms stops it a moment. Before,
                                                  * they waited for ever) */
 }
+#define SAVE_QUIET_MS 1000u                     /* (V3.0) the output at -60 dBFS or less this long (out_loud_t): the saves go on; */
+#define SAVE_FORCE_MS 60000u                    /* .. or the hands at rest this long (an INF reverb, FREEZE, a feedback that never ends): saved anyway, with the fade */
+static int save_gate(uint32_t hands_rest)       /* the autosave, a SOUNDS save, the settings' save: no voice sounds, and the output quiet 1 s or the hands at rest 60 s */
+{
+    return voices_silent() && (fm1_ms - out_loud_t >= SAVE_QUIET_MS || hands_rest >= SAVE_FORCE_MS);
+}
+static void hd_say(const char *m);
+#ifndef GRIMM_WEB
+#define FD_WAIT_MS 100u                         /* (the audio is not running: none waited for) */
+static uint32_t fg_depth, fg_on;
+static void fg_begin(void)                      /* a flash window opens (an autosave, a slot, the settings, a sound, a sample's erase or write, the editor's PUT): the output
+                                                 * not silent: faded out, zeros in both DMA halves, then the flash goes on; nested windows: the outermost */
+{
+    uint32_t t;
+    fg_depth++;
+    if (fg_on || fm1_ms - out_loud_t >= 40u) return;   /* (muted already, or silent: nothing to fade; a nested window looks again: a note that began meanwhile) */
+    fg_on = 1, fd_req = 1;
+    hd_say("SAVING");
+    for (t = fm1_ms; fd_zero < 2u && fm1_ms - t < FD_WAIT_MS;) platform_poll();
+#ifdef DINGHY_HOST
+    printf("%6u ms  flash window: faded, %u blocks of zeros\n", fm1_ms, fd_zero);   /* (tests/savequiet_test.py) */
+#endif
+}
+static void fg_end(void)                        /* the window closes: the next audio block fades in */
+{
+    if (!fg_depth || --fg_depth) return;
+    if (!fg_on) return;
+    fg_on = 0, fd_req = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  flash window: over\n", fm1_ms);
+#endif
+}
+#else
+static void fg_begin(void) {}
+static void fg_end(void) {}
+#endif
 /* audio: the overload guard. Blocks that run over their time (6 voices of the heaviest sources, chords, all the
  * effects) leave the main loop no time: the screen stops, then the watchdog restarts the FM-1. Eight blocks in a row
  * over their time (~46 ms behind, not a block near it: the key scan's interrupt counts in a block's time, the FX
@@ -1705,8 +1782,8 @@ static void sv_do(void)                         /* OCT+ on a SAVE page: its ACTI
             snd_apply(r, sel);
             brw_at(sel, r);
             hd_say("LOADED");
-        } else if (playing || !voices_silent()) {   /* SAVE, CLEAR: the flash only while the sequencer stands and
-                                                 * no voice sounds (latched notes too) */
+        } else if (playing || !save_gate(0)) {   /* SAVE, CLEAR: the flash only while the sequencer stands, no voice sounds (latched notes
+                                                 * too) and the output has been quiet 1 s (V3.0) */
             sv_pend = sv_act, sv_pend_slot = i, sv_pend_cat = (uint32_t)clamp(sv_cat, 0, NCAT - 1), sv_pend_trk = sel;
             hd_say(playing ? "SAVES ON STOP" : "SAVES WHEN SILENT");
         } else
@@ -2720,14 +2797,16 @@ static void app_main(void)
         }
 
         {                                       /* (a save waits for silence: since when) */
-            uint32_t w = !playing && (as_wait || sv_pend >= 0) && !voices_silent();
+            uint32_t w = !playing && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);
             if (w && !sv_wait) sv_said = fm1_ms;
             sv_wait = w;
         }
-        if (set_dirty && quiet() && !playing && fm1_ms - set_t > (usb_recording() ? SAVE_REST_REC_MS : 2000u)) {   /* 2 s
+        if (set_dirty && save_gate(fm1_ms - t_touch) && !playing && fm1_ms - set_t > (usb_recording() ? SAVE_REST_REC_MS : 2000u)) {   /* 2 s
                                                  * after the change, when silent (rc11: a computer recording from the USB
                                                  * audio: a minute, SAVE_REST_REC_MS) */
+            fg_begin();
             settings_save(&set, sizeof set);
+            fg_end();
             set_dirty = 0;
         }
         {                                       /* (rc9) the overload guard let a voice go: said */
@@ -2745,7 +2824,7 @@ static void app_main(void)
             }
             full_seen = f, take_seen = tk;
         }
-        if (!playing && sv_pend >= 0 && voices_silent()) {   /* SOUNDS: a SAVE or CLEAR that waited (the stop, silence) */
+        if (!playing && sv_pend >= 0 && save_gate(fm1_ms - t_touch)) {   /* SOUNDS: a SAVE or CLEAR that waited (the stop, silence) */
             sv_sound((uint32_t)sv_pend, sv_pend_slot, sv_pend_cat, sv_pend_trk);
             sv_pend = -1;
         }
@@ -2758,7 +2837,7 @@ static void app_main(void)
             fm1_ms >= as_next) {                /* (an editor's PUT open: its bytes are in st_img) */
             uint32_t g = st_gen;
             as_next = fm1_ms + 500u;
-            if (!voices_silent())               /* (no flash while a voice sounds: it waits, if there is anything) */
+            if (!save_gate(fm1_ms - t_touch))   /* (no flash while a voice sounds or the output is above -60 dBFS: it waits, if there is anything; V3.0) */
                 as_wait = (uint32_t)autosave_due();
             else {
                 as_wait = 0;

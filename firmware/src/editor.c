@@ -146,7 +146,9 @@ static uint32_t ed_commit(uint32_t o)
         memcpy(set.lk, s.lk, sizeof set.lk);
         learn_st = 0, sy_learn = LEARN_OFF;
         set_dirty = 0;
-        if (settings_save(&set, sizeof set)) return ER_FLASH;
+        fg_begin();
+        if (settings_save(&set, sizeof set)) return fg_end(), ER_FLASH;
+        fg_end();
         hd_say("EDITOR: SETTINGS SAVED");
         return ER_OK;
     }

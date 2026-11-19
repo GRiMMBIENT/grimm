@@ -116,3 +116,7 @@ python3 tests/va_dc_test.py build/host/grimm
 # GR!MM V3.0: SCALE's TRACK (SCALE page, KNOB 3): a track IN follows SCALE and chord mode, a track OUT plays the notes it gets (the keys, MIDI in, REC, chord steps,
 # GRID, SEQ RANDOM / MUTATE, GENERATE, ARP), saved in byte 26 bit 6 of the track (slots, NEW, an older project loads IN) (tests/scaletrack_test.py)
 python3 tests/scaletrack_test.py build/host/grimm
+# GR!MM V3.0: the saves and the flash's stalls: the autosave, a SOUNDS save and the settings' save wait for the output at -60 dBFS or less for 1 s (a tail above it waits; INF / a feedback that never ends:
+# 60 s after the hands rest, with the fade), every flash window that is not silent is faded out one block, held at zeros, faded in one block; the pages that are all 0xFF are not programmed; saved and loaded
+# again byte for byte (tests/savequiet_test.py)
+python3 tests/savequiet_test.py build/host/grimm

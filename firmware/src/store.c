@@ -177,11 +177,16 @@ static volatile int32_t slot_cur;               /* the slot in use (the last sav
 static uint32_t st_crc(const uint8_t *p, uint32_t n) { return ~smp_crc(0xFFFFFFFFu, p, n); }
 static uint32_t st_rd32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 static void st_wr32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v, p[1] = (uint8_t)(v >> 8), p[2] = (uint8_t)(v >> 16), p[3] = (uint8_t)(v >> 24); }
+static void fg_begin(void);                     /* (grimm.c: V3.0: the output faded out and held at zeros while the flash works, not silent: fg_end lets it in again) */
+static void fg_end(void);
 static int st_write(uint32_t s, const uint8_t *img)   /* sector s := img (4 KiB) */
 {
+    int rc;
     st_gen++;
-    if (save_flash_erase(s)) return -2;
-    return save_flash_write(s, 0, img, 4096u) ? -3 : 0;
+    fg_begin();
+    rc = save_flash_erase(s) ? -2 : save_flash_write(s, 0, img, 4096u) ? -3 : 0;
+    fg_end();
+    return rc;
 }
 
 /* a track's CHORD in a byte (0: OFF, SCALE, CLOSE: as a save from before it): ON 0x80, VOICING << 4, CHORD TYPE */
@@ -790,7 +795,16 @@ static int sls_write(uint32_t i)                /* sector i as the slots are now
     if (st_write(3u + i, st_img)) return -1;
     return sls_ok(i) ? 0 : -2;                  /* (read back: as written) */
 }
-static int slots_save(void)                     /* the slots changed, their sectors (an upgrade: sector 5 first, then
+static int slots_save_(void);
+static int slots_save(void)                     /* (V3.0: one flash window for all its sectors) */
+{
+    int rc;
+    fg_begin();
+    rc = slots_save_();
+    fg_end();
+    return rc;
+}
+static int slots_save_(void)                    /* the slots changed, their sectors (an upgrade: sector 5 first, then
                                                  * the old copies' older, then their newer): 0 ok */
 {
     static const uint8_t ORD[2][SLS_N] = {{2, 1, 0}, {2, 0, 1}};   /* (the old newest in sector 3 + 0, or + 1) */
@@ -807,9 +821,14 @@ static int slots_save(void)                     /* the slots changed, their sect
 static int autosave(void)                       /* the working project and the slots, each if it changed: 0 ok */
 {
     int rc;
+    uint32_t due;
     pk_work(st_img + OBJ_HDR);
-    if ((rc = obj_save(OBJ_WORK, WORK_PK)) != 0) return rc;
-    return slot_dirty ? slots_save() : 0;
+    due = !obj_gen[OBJ_WORK] || st_crc(st_img + OBJ_HDR, WORK_PK) != obj_crc[OBJ_WORK] || slot_dirty;
+    if (due) fg_begin();                        /* (V3.0: one flash window for the project and the slots) */
+    rc = obj_save(OBJ_WORK, WORK_PK);
+    if (!rc && slot_dirty) rc = slots_save();
+    if (due) fg_end();
+    return rc;
 }
 static int autosave_due(void)                   /* the working project or the slots changed since saved (no flash) */
 {

@@ -19,6 +19,18 @@ static int st_read(uint32_t off, void *dst, uint32_t n)
     return 0;
 }
 
+static int fs_write(uint32_t off, const uint8_t *src, uint32_t n)   /* fl_write, a page at a time (as it programs them), the pages that are all 0xFF left out */
+{
+    while (n) {
+        uint32_t k = 256u - (off & 0xFFu);
+        int rc;
+        if (k > n) k = n;
+        if (!fl_blank(src, k) && (rc = fl_write(off, src, k)) != 0) return rc;
+        off += k, src += k, n -= k;
+    }
+    return 0;
+}
+
 static void flash_probe(void)                    /* at power-on, interrupts off: is this a chip we know */
 {
     flash_ok = FL_JEDEC_OK(FL_FAR(fl_jedec_ram)()) ? 1 : 0;
@@ -56,9 +68,9 @@ static int settings_save(const void *p, uint32_t n)   /* p in RAM, n <= 256 */
     h[2] = crc32(p, n);
     if ((rc = fl_erase4k(SETTINGS_AT, &took)) != 0)
         return rc;
-    if ((rc = fl_write(SETTINGS_AT + sizeof h, p, n)) != 0)
+    if ((rc = fs_write(SETTINGS_AT + sizeof h, p, n)) != 0)
         return rc;
-    return fl_write(SETTINGS_AT, (const uint8_t *)h, sizeof h);   /* the header last: a cut save stays invalid */
+    return fs_write(SETTINGS_AT, (const uint8_t *)h, sizeof h);   /* the header last: a cut save stays invalid */
 }
 
 /* ---- GR!MM: the sample area (samples.c) and SysEx for the app. An erase or a write stops everything (the
@@ -76,7 +88,7 @@ static int sample_flash_write(uint32_t off, const void *p, uint32_t n)   /* p in
 {
     if (!flash_ok || off >= SAMPLE_AREA_LEN || n > SAMPLE_AREA_LEN - off)
         return -8;
-    return fl_write(SAMPLE_AREA + off, (const uint8_t *)p, n);
+    return fs_write(SAMPLE_AREA + off, (const uint8_t *)p, n);
 }
 /* GR!MM's saves (store.c): sector i of SAVE_SECT, read through XIP; an erase (~50 ms) or a write stops the audio a moment */
 static const uint8_t *save_flash(uint32_t i) { return flash_ok && i < SAVE_NSECT ? fm1_xip_ptr(SAVE_SECT[i]) : 0; }
@@ -89,5 +101,5 @@ static int save_flash_erase(uint32_t i)
 static int save_flash_write(uint32_t i, uint32_t off, const void *p, uint32_t n)   /* p in RAM; into erased flash */
 {
     if (!flash_ok || i >= SAVE_NSECT || off >= 4096u || n > 4096u - off) return -8;
-    return fl_write(SAVE_SECT[i] + off, (const uint8_t *)p, n);
+    return fs_write(SAVE_SECT[i] + off, (const uint8_t *)p, n);
 }

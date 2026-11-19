@@ -8,7 +8,7 @@
   A-05 an LFO on VOLUME: a track at VOLUME 0 stays silent (STATIC PRAYER); at 100 as before (tapeoff_test: bit for bit)
   A-06 a sound with RESONANCE past its range (an editor's, a broken one): loaded within it, the filter stable
   A-08 the overload guard: a release goes first, a latched note last; said in the header
-  A-10 DELAY ringing for ever (FEEDBACK at the top): a SYSTEM setting is still saved, 10 s after the last voice
+  A-10 DELAY ringing for ever (FEEDBACK at the top): a SYSTEM setting is still saved, 60 s after the hands rest (V3.0: with the fade; before: 10 s after the last voice)
 (A-07: tests/presets_test.py, a broken project; A-18: tests/uac_ring_test.c, the USB ring.)
   python3 tests/rc9_test.py [build/host/grimm]"""
 import array
@@ -152,15 +152,15 @@ check("the overload guard: T2's releasing note let go first, T1's latched chord 
       f"before T1 {on(v0, 1)} T2 {on(v0, 2)}; after T1 {on(v1, 1)} T2 {on(v1, 2)}; shed {field(p[1], 'shed')}; "
       f"hd {p[1].split(' hd ')[1].split()[0]}")
 
-# A-10: DELAY's FEEDBACK at the top (it rings for ever), a chord; then SYSTEM's COLOUR changed: saved 10 s after the
-# last voice ended (before rc9: never)
+# A-10: DELAY's FEEDBACK at the top (it rings for ever), a chord; then SYSTEM's COLOUR changed: saved 60 s after the hands rest
+# (V3.0: the output never gets quiet; with the fade, tests/savequiet_test.py; before: 10 s after the last voice; before rc9: never)
 ev = [(200 + 40 * i, "btn 2") for i in range(3)] + [(400, "enc 3 127"), (450, "enc 5 127")]   # (FX x3: DELAY)
 ev += [(600, "btn 6"), (650, "btn 8"), (700, "btn 8"), (750, "enc 0 1"), (800, "enc 2 127"),   # (MIXER 1: T1's DLY)
        (850, "btn 6"), (900, "btn 8"), (1000, "midi 0x90 60 120"), (1500, "midi 0x80 60 0"),
-                  (3000, "down 8"), (3700, "up 8"), (3800, "enc 2 1"), (6000, "probe"), (24000, "probe")]
-a, p = run("ring", ev, 24500)
-check("DELAY ringing for ever: a SYSTEM setting saved anyway, 10 s after the last voice (A-10)",
-      field(p[0], "setd") == "1" and field(p[1], "setd") == "0" and rms(a, 22000, 24000) > 50,
-      f"setd at 6 s {field(p[0], 'setd')}, at 24 s {field(p[1], 'setd')}; the delay at 22..24 s: rms {rms(a, 22000, 24000):.0f}")
+                  (3000, "down 8"), (3700, "up 8"), (3800, "enc 2 1"), (6000, "probe"), (30000, "probe"), (66000, "probe")]
+a, p = run("ring", ev, 66500)
+check("DELAY ringing for ever: a SYSTEM setting saved anyway, 60 s after the hands rest, not before (A-10)",
+      field(p[0], "setd") == "1" and field(p[1], "setd") == "1" and field(p[2], "setd") == "0" and rms(a, 64000, 66000) > 50,
+      f"setd at 6 s {field(p[0], 'setd')}, at 30 s {field(p[1], 'setd')}, at 66 s {field(p[2], 'setd')}; the delay at 64..66 s: rms {rms(a, 64000, 66000):.0f}")
 print(f"rc9 test: {'passed' if not bad else 'FAILED'}")
 sys.exit(1 if bad else 0)

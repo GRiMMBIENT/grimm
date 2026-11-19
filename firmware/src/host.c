@@ -193,9 +193,11 @@ static int sample_flash_write(uint32_t off, const void *p, uint32_t n)   /* NOR:
     for (i = 0; i < n; i++) fake_flash[off + i] &= s[i];
     return 0;
 }
+#include "fl_blank.h"
 /* GR!MM: the save sectors (store.c), here RAM, erased at the start: nothing saved */
 #define SAVE_NSECT 6u
 static uint8_t fake_save[SAVE_NSECT][4096];
+static uint32_t host_pg_prog, host_pg_skip;     /* (V3.0, tests/savequiet_test.py: the save pages programmed, the blank ones skipped) */
 static const uint8_t *save_flash(uint32_t i)
 {
     static int init;
@@ -218,6 +220,12 @@ static int save_flash_write(uint32_t i, uint32_t off, const void *p, uint32_t n)
     uint32_t k;
     if (i >= SAVE_NSECT || off >= 4096u || n > 4096u - off) return -8;
     (void)save_flash(0);
+    for (k = 0; k < n;) {                       /* (V3.0: a page at a time, as flash_store.c: one that is all 0xFF is not programmed) */
+        uint32_t c = 256u - ((off + k) & 0xFFu);
+        if (c > n - k) c = n - k;
+        host_pg_prog += !fl_blank(s + k, c), host_pg_skip += fl_blank(s + k, c);
+        k += c;
+    }
     for (k = 0; k < n; k++) fake_save[i][off + k] &= s[k];
     return 0;
 }

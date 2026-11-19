@@ -169,5 +169,7 @@ static void host_probe(void)
     printf("scown %u %d", fm1_ms, (int)sc_mode);   /* (and SCALE's MODE, 0 MIX, 1 SOLO; each track's own ROOT, SCALE as its saved code: 0 none, 1 + ROOT x 14 + SCALE) */
     for (i = 0; i < NT; i++) printf(" %d", trk[i].sc_has ? 1 + clamp(trk[i].sc_or, 0, 11) * 14 + clamp(trk[i].sc_os, 0, NSCALE - 1) : 0);
     printf("\n");
+    printf("svq %u quiet %u open %u zero %u fades %u pages %u skipped %u\n", fm1_ms, fm1_ms - out_loud_t, fd_open, fd_zero, fd_fades, host_pg_prog, host_pg_skip);   /* (V3.0,
+                                                 * tests/savequiet_test.py: ms the output has been below -60 dBFS, the fade's state, the fades made, the save pages programmed / skipped) */
     printf("clickstate %u on %u left %u leds %x\n", fm1_ms, cl_on, cl_n, host_led_keys);   /* (V3.0, tests/click_test.py: CLICK on; the frames of a click left; the keys lit) */
 }
