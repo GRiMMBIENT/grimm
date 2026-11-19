@@ -166,8 +166,6 @@ static void host_probe(void)
         }
     }
     printf("\n");
-    printf("scout %u %d %d %d %d\n", fm1_ms, (int)trk[0].sc_out, (int)trk[1].sc_out, (int)trk[2].sc_out, (int)trk[3].sc_out);   /* (V3.0, tests/scaletrack_test.py:
-                                                 * each track's SCALE TRACK: 0 IN, 1 OUT) */
     printf("scown %u %d", fm1_ms, (int)sc_mode);   /* (and SCALE's MODE, 0 MIX, 1 SOLO; each track's own ROOT, SCALE as its saved code: 0 none, 1 + ROOT x 14 + SCALE) */
     for (i = 0; i < NT; i++) printf(" %d", trk[i].sc_has ? 1 + clamp(trk[i].sc_or, 0, 11) * 14 + clamp(trk[i].sc_os, 0, NSCALE - 1) : 0);
     printf("\n");

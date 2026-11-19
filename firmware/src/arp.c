@@ -174,7 +174,7 @@ static void arp_add(uint32_t t, uint32_t id, uint32_t note, int echo)
     if (note > 127u) return;
     if (arp_has(t, id)) arp_take(t, id, echo);
     ns[0] = (uint8_t)note;
-    if (chord_on(t)) n = chord_notes(t, note, ns);   /* (V3.0: an OUT track's arp holds the note alone) */
+    if (trk[t].chord) n = chord_notes(t, note, ns);
     if (!A->n) A->ft = 0, A->since = 0, A->pos = 0;   /* the first: it starts (its own clock: at once) */
     for (i = 0; i < n && A->n < ARP_N; i++) {
         A->note[A->n] = ns[i], A->id[A->n] = (uint8_t)id, A->root[A->n] = (uint8_t)note;

@@ -463,12 +463,7 @@ check(saved === null, `settings: ${saved ? `saved at ${saved.ms} ms` : "not save
     const slot0 = slotFromWork(work0, pats);                 // (an empty slot B: made of the working project's tracks)
     check(slot0.length === 2532 && slot0[0] === 1 && eq([...slot0.subarray(4, 212)], [...work0.subarray(0, 208)]) &&
           eq([...slot0.subarray(2404)], [...work0.subarray(2440, 2568)]), "sequencer: an empty slot made of the working project's tracks and FM patches");
-    {                                                        // (V3.0: SCALE's TRACK, byte 26 bit 6 of a track's 52 bytes: a slot made of a project keeps it, and the editor writes a track's bytes whole)
-      const w = Uint8Array.from(work0);
-      w[52 + 26] = w[52 + 26] & 0xbf | 0x40, w[2 * 52 + 26] &= 0xbf;
-      const s = slotFromWork(w, pats), s2 = slotWithPatterns(s, pats);
-      check((s[4 + 52 + 26] & 0x40) === 0x40 && (s[4 + 2 * 52 + 26] & 0x40) === 0 && (s2[4 + 52 + 26] & 0x40) === 0x40,
-            "sequencer: a slot made of a project whose T2 is OUT of the scale keeps SCALE's TRACK (byte 26 bit 6 of the track), T3 (IN) too; rewriting its patterns keeps it");
+    {
       const o = Uint8Array.from(work0);                      // (V3.0: a track's own SCALE, MODE SOLO: a code in byte 0 bits 5-6 and byte 1 bits 3-7 of the track's FM patch (work 2440 + 32 t) and byte 46 bit 3 of the track)
       o[2440 + 32] |= 0x60, o[2441 + 32] |= 0x38, o[2 * 52 + 46] |= 8, o[227] |= 4;   // (T2: code 31; T3: its top bit; MODE SOLO)
       const q = slotFromWork(o, pats), q2 = slotWithPatterns(q, pats);

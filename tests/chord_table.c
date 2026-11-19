@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdio.h>
 static int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
-static struct { int32_t chord, ch_type, ch_voice, sc_out, sc_has, sc_or, sc_os; } trk[4];
+static struct { int32_t chord, ch_type, ch_voice, sc_has, sc_or, sc_os; } trk[4];
 static char *put_s(char *s, const char *t) { while (*t) *s++ = *t++; *s = 0; return s; }
 #include "scale.c"
 int main(void)

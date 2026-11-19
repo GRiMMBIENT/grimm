@@ -66,12 +66,9 @@ static uint32_t gen_smp(uint32_t t)            /* (V2) a SAMPLE track: its loop 
     ms = ms * bpm * 2u / 1250u;                 /* (ms x BPM x 96 / 60000) */
     return ms > 65535u ? 65535u : ms;
 }
-static uint32_t gen_snap(uint32_t t, uint32_t n, uint32_t lo, uint32_t hi)   /* n to the SCALE's nearest note within lo .. hi (V3.0: an OUT
-                                                 * track t: n as it is, within its range already) */
+static uint32_t gen_snap(uint32_t t, uint32_t n, uint32_t lo, uint32_t hi)   /* n to track t's SCALE's nearest note within lo .. hi */
 {
-    uint32_t m;
-    if (!sc_on(t)) return n;
-    m = sc_snap_t(t, n);
+    uint32_t m = sc_snap_t(t, n);
     if (m < lo)
         for (m = lo; m < hi && !sc_in_t(t, (int32_t)m); m++)
             ;

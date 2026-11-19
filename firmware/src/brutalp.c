@@ -838,17 +838,14 @@ static void bp_sel(void)                        /* SCALE, CHORD: the keys from t
     uint8_t ns[CH_MAX];
     char sc[24], cn[24], rg[12], in[24], *e;
     r = ch_last >= (int32_t)base && ch_last < (int32_t)base + 27 ? (uint32_t)ch_last : base + (uint32_t)(sc_rt(sel) + 12 - (int32_t)(base % 12u)) % 12u;
-    if (sc_on(sel)) n = chord_notes(sel, r, ns);
-    else ns[0] = (uint8_t)r, n = 1;             /* (V3.0: an OUT track: the note alone) */
+    n = chord_notes(sel, r, ns);
     for (i = 0; i < n; i++)
         if (ns[i] >= base && ns[i] < base + 27u) lit |= 1u << (ns[i] - base);
     e = put_s(put_s(sc, SC_NOTE[sc_rt(sel)]), " ");   /* (V3.0: SOLO: the selected track's own scale) */
     put_s(e, SC_NAME[sc_st(sel)]);
     ui_note(put_s(ui_note(rg, base), "-"), base + 26u);
-    if (sc_on(sel)) chord_name(sel, r, cn);
-    else put_s(cn, SC_NOTE[r % 12u]);           /* (V3.0: an OUT track: the note's name) */
-    if (!sc_on(sel)) put_s(in, "OUT: AS PLAYED");
-    else if (!trk[sel].chord) put_s(in, "CHORD OFF: HOLD SEL");
+    chord_name(sel, r, cn);
+    if (!trk[sel].chord) put_s(in, "CHORD OFF: HOLD SEL");
     else {
         for (i = 0, k = 1; i < n; i++) k &= (uint32_t)sc_in_t(sel, ns[i]);
         put_s(put_s(put_u(in, n), n == 1u ? " NOTE" : " NOTES"), k && sc_st(sel) > 0 ? " IN KEY" : "");
@@ -870,7 +867,7 @@ static void bp_sel(void)                        /* SCALE, CHORD: the keys from t
             if (lit >> k & 1u) bp_r(x + 2, 64, 4, 4, ui_acc);
             else if (sc_in_t(sel, (int32_t)(base + k))) bp_r(x + 2, 64, 4, 4, BP_ON);
         }
-    bp_val(12, 140, page == PG_CHORD ? sc : cn, 110, page == PG_CHORD ? BP_INK : chord_on(sel) ? ui_acc : UI_M, 0);
+    bp_val(12, 140, page == PG_CHORD ? sc : cn, 110, page == PG_CHORD ? BP_INK : trk[sel].chord ? ui_acc : UI_M, 0);
     bp_ttr(224, 131, in, &BRT12, UI_M);
 }
 
@@ -894,7 +891,7 @@ static void bp_arp(void)                        /* what the arpeggiator holds (O
     e = put_s(l, "HELD: ");
     if (!trk[sel].arp) e = put_s(e, "ARP OFF");
     else if (!ids) e = put_s(e, "-");
-    else if (ids == 1u) e = chord_on(sel) ? chord_name(sel, A->root[0], e) : ui_note(e, A->root[0]);
+    else if (ids == 1u) e = trk[sel].chord ? chord_name(sel, A->root[0], e) : ui_note(e, A->root[0]);
     else e = put_s(put_u(e, un), " NOTES");
     put_s(put_u(put_s(e, " / "), oct), oct == 1u ? " OCTAVE" : " OCTAVES");
     bp_ground(1);

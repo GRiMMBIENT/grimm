@@ -2,7 +2,7 @@
 # Copyright (C) 2026 GR!MM
 """The stress test's script (tests/stress.sh): host.c's script lines, and the times firmware/src/stress_check.c checks that
 everything let go has stopped. Seven rounds: every source on every track (round r: track t plays source (r + t) mod 7),
-each track's chord mode, CHORD TYPE, VOICING and LATCH at random, SCALE off or set, each track IN or OUT of it and MIX or SOLO with an own scale each (V3.0); then a burst of playing: white and
+each track's chord mode, CHORD TYPE, VOICING and LATCH at random, SCALE off or set, MIX or SOLO with an own scale each (OFF a third of the time: a track free of the scale) (V3.0); then a burst of playing: white and
 black keys fast, held and let go, chords of keys, MIDI notes in (doubled note-ons too), the lowest and the highest
 octave, every page, knobs, PRESETS, the hold combos (SAVE + keys: slots; EDIT + OCT: undo / redo; SEL held; ARP held;
 FX + F3; SEQ + SELECT; HOME held), SAVE's pages' actions, PLAY and REC (live and step recording; the arp's notes
@@ -111,10 +111,7 @@ def setup(r):
             tap(EDIT)
             for k in (K1, K2, K3, K4):
                 turn(k, rnd.randint(-40, 40))
-        page(SEL)                               # (V3.0) SCALE's KNOB 3: this track IN or OUT (OUT a third of the time)
-        turn(K3, -3)
-        if rnd.random() < 0.34:
-            turn(K3, 1)
+        page(SEL)                               # (V3.0) SCALE page
         turn(K1, -20); turn(K1, rnd.randrange(12))   # (KNOB 1-2: the main ROOT / SCALE in MIX, this track's own in SOLO)
         turn(K2, -20); turn(K2, 0 if rnd.random() < 0.3 else rnd.randrange(1, 14))
         page(SEL, 2)                            # CHORD: CHORD TYPE, VOICING; chord mode on or off (SEL held)
@@ -315,9 +312,6 @@ for i in range(4):
     page(SEL, 2)
     turn(K2, rnd.randrange(5))
     at(25, f"down {SEL}"); at(700, f"up {SEL}")
-    if i == 2:                                  # (V3.0: T3 OUT: saved, come back from)
-        page(SEL)
-        turn(K3, 1)
 page(SEL)                                       # (V3.0: MODE SOLO, T1 and T2 with an own scale of their own: saved, come back from)
 turn(K4, 1)
 for i in range(2):

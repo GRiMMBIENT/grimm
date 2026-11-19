@@ -417,7 +417,7 @@ static uint32_t cat_len(uint32_t c)
 /* (V2) a track's newer settings in the spare bits of its 52 bytes (their values never use them; every save before
  * has 0 there: all off, as before): bit 7 of bytes 1 .. 30, 33 .. 36, 38 .. 42, 47 .. 49; bits 3 .. 6 of byte 25
  * (PHASE's WAVE, 0 .. 7), 4 .. 6 of byte 26 (its WAVE2, 0 .. 8). In order: PHASE's RING, NOISE; GLIDE (7); LINE 2's WAVE (4), DCW (7); PHASE ENV's DCW ENV, DECAY,
- * PITCH ENV (two's complement), DECAY (7 each); (V3.0) SCALE's TRACK (1 bit: 1 OUT; byte 26's bit 6): 49 of the 49 */
+ * PITCH ENV (two's complement), DECAY (7 each): 48 of the 49 (the last, byte 26's bit 6: a V3.0 dev build kept SCALE's TRACK OUT there, gone: written 0, read and dropped) */
 static const uint16_t XB_POS[49] = {
     1 << 3 | 7, 2 << 3 | 7, 3 << 3 | 7, 4 << 3 | 7, 5 << 3 | 7, 6 << 3 | 7, 7 << 3 | 7, 8 << 3 | 7, 9 << 3 | 7, 10 << 3 | 7,
     11 << 3 | 7, 12 << 3 | 7, 13 << 3 | 7, 14 << 3 | 7, 15 << 3 | 7, 16 << 3 | 7, 17 << 3 | 7, 18 << 3 | 7, 19 << 3 | 7,
@@ -480,7 +480,6 @@ static uint8_t *pk_track(uint8_t *q, uint32_t t)
         xb_put(q, &at, (uint32_t)clamp(trk[t].pd_dd, 0, 127), 7);
         xb_put(q, &at, (uint32_t)clamp(trk[t].pd_pe, -64, 63) & 127u, 7);   /* (two's complement, 7 bits) */
         xb_put(q, &at, (uint32_t)clamp(trk[t].pd_pd, 0, 127), 7);
-        xb_put(q, &at, trk[t].sc_out != 0, 1);   /* (V3.0: SCALE's TRACK: 1 OUT; the last of the 49: byte 26's bit 6) */
     }
     return q + TRK_PK;
 }
@@ -515,7 +514,8 @@ static const uint8_t *uk_track(const uint8_t *q0, uint32_t t, int isr, uint32_t 
         trk[t].pd_dd = (int32_t)xb_get(q, &at, 7);
         trk[t].pd_pe = (int32_t)xb_get(q, &at, 7), trk[t].pd_pe = trk[t].pd_pe >= 64 ? trk[t].pd_pe - 128 : trk[t].pd_pe;
         trk[t].pd_pd = (int32_t)xb_get(q, &at, 7);
-        trk[t].sc_out = (int32_t)xb_get(q, &at, 1);   /* (V3.0: 0 IN; every save before has 0 there) */
+        (void)xb_get(q, &at, 1);                /* (the last spare bit, byte 26's bit 6: a V3.0 dev build's save may have it set (SCALE's TRACK OUT, gone): taken out and dropped,
+                                                 * so PHASE's knob in that byte reads as saved) */
     }
     for (e = 0; e < NENG; e++)                  /* (rc9: every value loaded within its knob's range: a broken save
                                                  * can't put one past it) */
@@ -927,7 +927,6 @@ static void project_new(void)                   /* NEW: the four tracks' power-o
         trk[t].ftype = T0.ftype, trk[t].fpos = T0.fpos, trk[t].glide = T0.glide, trk[t].vty = T0.vty;
         trk[t].pd_ring = T0.pd_ring, trk[t].pd_noise = T0.pd_noise, trk[t].pd_wav = T0.pd_wav, trk[t].pd_dcw = T0.pd_dcw;
         trk[t].pd_de = T0.pd_de, trk[t].pd_dd = T0.pd_dd, trk[t].pd_pe = T0.pd_pe, trk[t].pd_pd = T0.pd_pd;
-        trk[t].sc_out = T0.sc_out;              /* (V3.0: IN) */
         trk[t].sc_has = trk[t].sc_or = trk[t].sc_os = 0;   /* (and no own SCALE) */
         fm_builtin(t, T0.p[ENG_FM][0]);
         if (trk[t].eng != T0.eng) {

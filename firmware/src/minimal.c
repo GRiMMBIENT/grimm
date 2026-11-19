@@ -151,8 +151,7 @@ static void mn_home(void)
         char num[3] = {'T', (char)('1' + (int32_t)t), 0}, v[8];
         mn_t(4, y + 6, num, &BRT16, isel ? ui_acc : UI_L);
         mn_t(28, y + 8, SRC_CODE[clamp(trk[t].eng, 0, NENG - 1)], &BRT12R, MN_DIM);
-        if (chord_on(t)) cx = mn_t(cx, y + 8, "CHD", &BRT12R, ui_acc) + 6;
-        else if (!sc_on(t)) cx = mn_t(cx, y + 8, "OUT", &BRT12R, ui_acc) + 6;   /* (V3.0: SCALE's TRACK OUT, as CHD's) */
+        if (trk[t].chord) cx = mn_t(cx, y + 8, "CHD", &BRT12R, ui_acc) + 6;
         if (trk_closed(t)) mn_t(cx, y + 8, "CUT", &BRT12R, ui_acc);
         else if (trk_dry(t)) mn_t(cx, y + 8, "DRY", &BRT12R, ui_acc);
         ui_rect(100, y + 9, 106, 4, MN_TRACK);
