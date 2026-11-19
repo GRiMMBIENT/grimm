@@ -274,7 +274,7 @@ Request: none (rc11: or the byte 1, below). Reply: `n` (the stages, 10), then u3
 256-frame block (139320, 5.8 ms), NOW, PEAK, then NOW's split over the same ~0.5 s: the sources (VOICES), the tracks'
 filters, levels and sends (MIX), GRAIN, DELAY, SPACE, TAPE, PERFORM, MASTER, DRIVE, and SCAN (the key scan's timer
 interrupts that land inside the audio, taken out of the stages they interrupt). NOW minus them all is the rest of the
-audio callback. Then (rc9) one more u35: the USB recording's dropouts since power-on, then (rc11) 25 more, the FM-1's
+audio callback. Then (rc9) one more u35: the USB recording's dropouts since power-on, then (rc11) 25 more (V3.0: 28), the FM-1's
 health: the USB audio ring dry, full, no packet ready, the host stopped reading; USB bus resets, suspends, frames frozen;
 the longest time between two watchdog feeds (it bites at ~8 s), the longest gap between two key scan ticks (100 us),
 the ticks past 0.2 ms, 1 ms, 10 ms, the longest tick; the flash's longest interrupts-off time and how often past 1 ms
@@ -283,7 +283,11 @@ the ticks past 0.2 ms, 1 ms, 10 ms, the longest tick; the flash's longest interr
 watchdog's and the supply-low ones (a supply that sagged); the last four starts' P33 RST_SRC bytes (01 power-on, 02
 VDDIO low, 04 watchdog, 08 VCM, 10 long press, 20 1.2 V low, 40 soft; the chip keeps the watchdog's after a restart
 of the FM-1's own, so it alone proves nothing); this start's byte, with its kind above it (1 watchdog, 2 low
-voltage); the faults; the uptime in ms. A request with one argument byte 1 starts the peaks and counts over
+voltage); the faults; the uptime in ms. Then (V3.0, the flash driver) 3 more: the flash commands that took longer than their normal limit
+(an erase 500 ms, a page program 10 ms) and still ended inside the extended one (2 s, 50 ms) and so succeeded (their count since
+power-on, the RAM kept over a restart); the longest of them in microseconds; and how often a command was stuck past the extended limit,
+the chip reset (66h, 99h) and the FM-1 restarted by itself. A reply is 28 health values long (25 before V3.0): a tool that reads 25 ignores
+the last three. A request with one argument byte 1 starts the peaks and counts over
 (`tools/fm1_cpu.py --clear`; `--health` prints them).
 
 ## 25 FX (GR!MM V2)

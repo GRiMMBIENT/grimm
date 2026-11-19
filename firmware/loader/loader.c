@@ -18,6 +18,7 @@
 #include "fm1_sys.h"
 /* the loader may write the app area and erase update records; never the head */
 #define FL_RANGE_OK(off, n) (FL_IN(off, n, 0x4000u, 0x93000u) || FL_IN(off, n, 0x93000u, 0xFC000u))
+#define FL_RESTART_ON_STUCK 0                       /* (V3.0) it runs from RAM: a chip it had to reset fails the session (-4), the host resumes */
 #include "fm1_flash.h"
 #include "../src/libc.c"
 #include "../src/usb.c"

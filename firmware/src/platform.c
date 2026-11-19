@@ -95,9 +95,9 @@ static volatile uint32_t fm1_ms;                /* milliseconds since power-on (
  * no restart of ours (an update, USB boot, the fault screen: clean) before it. The chip's own cause (P33 RST_SRC) stays
  * set after a watchdog reset until a power cycle: through it alone, every later restart looked like one */
 static struct { uint32_t gap, late, stall, lost, dur, bat_lo, bat_hi; } hl = {0, 0, 0, 0, 0, 1023, 0};
-typedef struct { uint32_t magic, boots, unexp, wdt, low, why, clean, kind; } hl_boot_t;   /* kind: 1 watchdog, 2 low voltage */
+typedef struct { uint32_t magic, boots, unexp, wdt, low, why, clean, kind, fres; } hl_boot_t;   /* kind: 1 watchdog, 2 low voltage; (V3.0) fres: the restarts after a stuck flash chip */
 hl_boot_t hl_boot __attribute__((section(".noinit")));   /* (not static: the compiler would take its magic for 0 or HL_MAGIC) */
-#define HL_MAGIC 0x484C3132u                    /* "HL12" (a new layout: a new magic) */
+#define HL_MAGIC 0x484C3133u                    /* "HL13" (a new layout: a new magic) */
 
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
 #include "libc.c"
@@ -155,11 +155,15 @@ static void rt_flush(void)
 #define FL_RANGE_OK(off, n) (FL_IN(off, n, FL_OTA_LO, FL_OTA_HI) || FL_IN(off, n, SETTINGS_AT, SETTINGS_AT + 0x1000u) || \
                              FL_IN(off, n, SAMPLE_AREA, SAMPLE_AREA + SAMPLE_AREA_LEN) || FL_IN(off, n, 0xDF000u, 0xE0000u) || \
                              FL_IN(off, n, 0xE5000u, 0xE8000u) || FL_IN(off, n, 0xFD000u, 0xFF000u))
+static uint8_t recovery_active;
+/* (V3.0) a flash chip that stays busy past its extended limit is reset and the FM-1 restarted (hal/fm1_flash.h fl_stuck): the restart is ours (not an
+ * unexpected reset), counted (hl_boot.fres). bootguard is left as it is (a restart before 30 s up counts as a failed start, two make the USB RESCUE); in the USB RESCUE
+ * itself one stuck chip must not mean the ROM's download mode (the next start of a rescue that reset is that), so it is made to come back to the rescue */
+#define FL_ON_STUCK() (hl_boot.clean = 1, hl_boot.fres++, recovery_active ? (bootguard.failed = 1, bootguard.pending = 1) : 0u)
 #include "fm1_flash.h"
 static uint8_t flash_ok;
 static int st_read(uint32_t off, void *dst, uint32_t n);   /* (flash_store.c) */
 static void flash_probe(void);
-static uint8_t recovery_active;
 #define OTA_IDENTITY (recovery_active ? "FM-1_000" : FELUCCA_ID)
 #include "ota.c"
 static void recovery_poll(void);
@@ -238,7 +242,7 @@ static int32_t batt_raw(void) { return fm1_adc_read(FM1_ADC_BATT); }   /* the ba
                                                  * 0..1023 (-1: no reading) */
 static uint32_t usb_drops(void) { return uac.underruns + uac.overruns; }   /* (rc9) the USB recording's dropouts so far:
                                                  * a frame repeated (ring dry), a block dropped (full) */
-#define HL_N 25u
+#define HL_N 28u
 static void hl_read(uint32_t *v)                /* (rc11) the CPU command's health values, in this order */
 {
     v[0] = uac.underruns, v[1] = uac.overruns, v[2] = uac.missed, v[3] = uac.stalls;   /* USB audio: ring dry, ring full,
@@ -253,11 +257,13 @@ static void hl_read(uint32_t *v)                /* (rc11) the CPU command's heal
     v[21] = hl_boot.why, v[22] = fm1_boot.p3_rst | hl_boot.kind << 8;   /* the last four P33 RST_SRC bytes; this start's, and
                                                  * its kind (above them) */
     v[23] = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u, v[24] = fm1_ms;   /* faults, uptime */
+    v[25] = fl_late_ops, v[26] = fl_late_max_us, v[27] = hl_boot.fres;   /* (V3.0) flash commands that finished after their normal limit: how many, the longest (us);
+                                                 * the restarts after a stuck flash chip since power-on */
 }
 static void hl_clear(void)                      /* the peaks and counts since now (the starts stay) */
 {
     hl.gap = hl.late = hl.stall = hl.lost = hl.dur = hl.bat_hi = 0, hl.bat_lo = 1023u;
-    fm1_wdt_gap = fl_irq_max = fl_irq_slow = 0;
+    fm1_wdt_gap = fl_irq_max = fl_irq_slow = fl_late_ops = fl_late_max_us = 0;
 }
 static int usb_recording(void) { return usb.config && !usb.suspended && uac.alt && uac.flowing; }   /* (rc11) a computer
                                                  * reads the USB audio now (a DAW with the FM-1 as its input, recording
@@ -445,7 +451,7 @@ void fm1_cstart(void)
                                                  * watchdog (P33 bit 2), else a supply that sagged (bits 1, 3, 5) */
         uint32_t fresh = hl_boot.magic != HL_MAGIC, bad;
         if (fresh)
-            hl_boot.magic = HL_MAGIC, hl_boot.boots = hl_boot.unexp = hl_boot.wdt = hl_boot.low = hl_boot.why = hl_boot.clean = 0;
+            hl_boot.magic = HL_MAGIC, hl_boot.boots = hl_boot.unexp = hl_boot.wdt = hl_boot.low = hl_boot.why = hl_boot.clean = hl_boot.fres = 0;
         bad = !fresh && !hl_boot.clean;
         hl_boot.clean = 0;
         hl_boot.kind = bad ? ((p3 & 4u) ? 1u : (p3 & 0x2Au) ? 2u : 0u) : 0u;

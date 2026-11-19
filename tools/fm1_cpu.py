@@ -32,19 +32,29 @@ def rd35(b):
 
 HL = ["uac_under", "uac_over", "uac_missed", "uac_stalls", "usb_resets", "usb_suspends", "usb_frame_stalls", "wdt_gap",
       "tick_gap", "late", "stall", "lost", "tick_dur", "irq_off", "irq_off_slow", "bat_lo", "bat_hi", "boots", "unexpected",
-      "wdt_resets", "low_resets", "why", "boot", "faults", "uptime_ms"]
+      "wdt_resets", "low_resets", "why", "boot", "faults", "uptime_ms",
+      "flash_late_ops", "flash_late_max_us", "flash_resets"]        # (the last three: the flash driver's, V3.0)
+HL_OLD = 25                                                         # (rc11 .. before the flash driver: the first 25)
 US = ("wdt_gap", "tick_gap", "tick_dur", "irq_off")                 # (TIMER4 ticks, 24 a us)
 
 
 def health(r, n):
     """The rc11 health values after the USB drops, as a dict (empty: an older GR!MM)."""
     at = 1 + 5 * (4 + n)
-    if len(r) < at + 5 * len(HL):
+    have = min(len(HL), (len(r) - at) // 5)                         # (a GR!MM before the flash driver sends 25; extra values are left out)
+    if have < HL_OLD:
         return {}
-    h = dict(zip(HL, (rd35(r[at + 5 * k:at + 5 * k + 5]) for k in range(len(HL)))))
+    h = dict(zip(HL, (rd35(r[at + 5 * k:at + 5 * k + 5]) for k in range(have))))
     for k in US:
         h[k] /= 24.0                                                # (now microseconds)
     return h
+
+
+def flash_text(h):
+    if "flash_late_ops" not in h:
+        return ""
+    return (f"  |  flash commands past their normal time (erase 500 ms, page 10 ms; to 2 s / 50 ms is still a success): {h['flash_late_ops']}, "
+            f"the longest {h['flash_late_max_us'] / 1000:.1f} ms; chip resets after a stuck command (the FM-1 restarted): {h['flash_resets']}")
 
 
 def health_line(h):
@@ -60,7 +70,7 @@ def health_line(h):
             f"power-on {h['boots']}, resets nobody asked for {h['unexpected']} (watchdog {h['wdt_resets']}, supply low "
             f"{h['low_resets']}), faults {h['faults']}; this start: {['asked for', 'WATCHDOG', 'LOW VOLTAGE'][min(h['boot'] >> 8, 2)]}, "
             f"chip's flags {h['boot'] & 255:02x} (last four {why}; 01 power-on, 02 VDDIO low, 04 watchdog, 08 VCM, 10 long press, "
-            f"20 1.2 V low, 40 soft: the chip keeps the watchdog's after a restart of ours too)")
+            f"20 1.2 V low, 40 soft: the chip keeps the watchdog's after a restart of ours too)" + flash_text(h))
 
 
 def reading(link, clear=False, hl=False):

@@ -25,6 +25,12 @@ else
     echo "saves  FAILED: GR!MM 1.0's project loads otherwise (diff tests/data/v1.0-state.txt build/compat/v1.0-state.txt)"
     exit 1
 fi
+# V3.0: the flash driver's waits on a simulated chip (slow, stuck, a write enable that needs a retry; the watchdog never starved), as the app and as the
+# update loader (tests/flash_wait_test.c)
+cc -O1 -Wall -Wno-unused-function -Wno-int-to-pointer-cast -fsanitize=address,undefined -Ifirmware/hal -o build/host/flash_wait_test tests/flash_wait_test.c
+build/host/flash_wait_test
+cc -O1 -Wall -Wno-unused-function -Wno-int-to-pointer-cast -fsanitize=address,undefined -DLDR -Ifirmware/hal -o build/host/flash_wait_test_ldr tests/flash_wait_test.c
+build/host/flash_wait_test_ldr
 # GR!MM V2: MIDI. The TRS jack's parser (tests/midi_uart_test.c); the clock in and out, MIDI CHANNEL's CH n > SEL
 # (tests/clock_test.py: host mode's "clock", "trs" and "probe")
 cc -O2 -Wall -Wno-unused-function -Ifirmware/hal -o build/host/midi_uart_test tests/midi_uart_test.c
