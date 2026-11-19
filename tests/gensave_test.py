@@ -6,7 +6,8 @@ Host mode (firmware/src/host.c, its probe's "gen" and "srcs", GRIMM_SAVE_OUT / G
   - the autosave: T1 on, T2 on PULSE OCT +1 RANGE 3, T3 off but STORM OCT -3 RANGE 1, T4 as it is; a power-off and on: every track the same (all four tracks muted meanwhile, so the project is silent and the autosave comes at once)
   - a track that loads with GENERATE on generates as if switched on by hand: unmuted, T1 and T2 play generated notes within their own range (T1 C3 .. B4, T2 C4 .. B6), T3 and T4 nothing; the patterns untouched
   - the project differs from one saved without GENERATE only in those bits (the same FM patch values, everything else byte for byte)
-  - NEW: all off, DRIFT, OCTAVE 0, RANGE 2; a slot (PROJECTS: SAVE) keeps it, a slot recalled (PROJECTS: LOAD, or SAVE held + F3) brings it back, a slot saved without it (older) switches all off
+  - NEW: all off, DRIFT, OCTAVE 0, RANGE 2; project slots A-D carry none of it any more: a slot recalled (PROJECTS: LOAD, SAVE held + F3, while playing at the bar) leaves every track's GENERATE as it is;
+    the bits V3.0-d97f1 wrote into slots are ignored on recall and written 0 when saved again
   - an older project loads with everything off and the defaults: GR!MM 1.0's saves, and a V3.0 save from before this (tests/data/v3-pregen-saves.bin, filled with everything, loaded to the byte as that firmware loaded it)
   - undo (EDIT + OCT-) restores it with the other project settings
     python3 tests/gensave_test.py [build/host/grimm]"""
@@ -128,22 +129,55 @@ new = [(7000, "btn 9"), (7050, "btn 9"), (7100, "enc 5 -9"), (7150, "enc 5 3"), 
 pr4, _, _ = run("n", base + new, 10000, env=dict(GRIMM_SAVE_IN=str(OUT / "a.save")))
 check("NEW: all off, every track DRIFT, OCTAVE 0, RANGE 2", state(pr4[6400]) == WANT and state(pr4[9500]) == (0, [0, 0, 0, 0], [0, 0, 0, 0], [2, 2, 2, 2]), (state(pr4[6400]), state(pr4[9500])))
 
-slot_save = [(7000, "btn 9"), (7050, "btn 9"), (7100, "enc 5 -9"), (7150, "enc 5 1"), (7300, "btn 1"), (7350, "btn 1")]                # PROJECTS: SLOT A, ACTION SAVE, OCT+
+slot_save = [(7000, "btn 9"), (7050, "btn 9"), (7100, "enc 2 -9"), (7110, "enc 5 -9"), (7150, "enc 5 1"), (7300, "btn 1"), (7350, "btn 1")]   # PROJECTS: SLOT A, ACTION SAVE, OCT+ (twice: a used slot asks again)
 slot_new = [(13000, "enc 5 3"), (13100, "btn 1"), (13150, "btn 1"), (15000, "probe")]
 slot_load = [(15500, "enc 5 -9"), (15600, "btn 1"), (15650, "btn 1"), (18000, "probe")]                                           # ACTION LOAD, OCT+
+DEF = (0, [0, 0, 0, 0], [0, 0, 0, 0], [2, 2, 2, 2])
 pr5, saves5, out5 = run("s", base + slot_save + [(8800, "probe")] + slot_new + slot_load, 19000, env=dict(GRIMM_SAVE_IN=str(OUT / "a.save"), GRIMM_SAVE_OUT=str(OUT / "s.save")))
-check("a slot saved (PROJECTS: SAVE) with it: NEW clears everything, the slot LOADed brings every track's on / off, MODE, OCTAVE, RANGE back",
-      state(pr5[8800]) == WANT and state(pr5[15000]) == (0, [0, 0, 0, 0], [0, 0, 0, 0], [2, 2, 2, 2]) and state(pr5[18000]) == WANT and any(sec in (3, 4, 5) and ms > 7400 for ms, sec in saves5),
-      (state(pr5[8800]), state(pr5[15000]), state(pr5[18000]), saves5))
-pr6, _, _ = run("s2", [(6400, "probe")] + new[:6] + [(9500, "probe"), (10000, "down 9"), (10040, "keys 0x1"), (10080, "keys 0"), (10120, "up 9"), (12000, "probe")], 12500,
+check("a slot saved (PROJECTS: SAVE) while GENERATE is on carries none of it: NEW clears everything, the slot LOADed leaves GENERATE as it is (all off), the slot itself written to the flash",
+      state(pr5[8800]) == WANT and state(pr5[15000]) == DEF and state(pr5[18000]) == DEF and any(sec in (3, 4, 5) and ms > 7400 for ms, sec in saves5), (state(pr5[8800]), state(pr5[15000]), state(pr5[18000]), saves5))
+
+# slot recalls leave GENERATE as it is: PROJECTS LOAD, SAVE held + F3, and a recall while playing (at the next bar, the sequencer's own path, as a song step's)
+load = [(7000, "btn 9"), (7050, "btn 9"), (7100, "enc 2 -9"), (7110, "enc 5 -9"), (7300, "btn 1"), (7350, "btn 1")]
+pr6, _, _ = run("s2", [(6400, "probe")] + load + [(9000, "probe"), (9500, "down 9"), (9540, "keys 0x1"), (9580, "keys 0"), (9620, "up 9"), (11500, "probe")], 12500,
                 env=dict(GRIMM_SAVE_IN=str(OUT / "s.save")))
-check("a slot recalled with SAVE held + F3 brings it back too (after NEW cleared everything)",
-      state(pr6[6400]) == WANT and state(pr6[9500]) == (0, [0, 0, 0, 0], [0, 0, 0, 0], [2, 2, 2, 2]) and state(pr6[12000]) == WANT, (state(pr6[6400]), state(pr6[9500]), state(pr6[12000])))
-# a slot saved without it: the V3.0 save from before this (every slot filled) recalled with GENERATE on switches it off
+check("PROJECTS LOAD and SAVE held + F3 recall slot A with GENERATE on (T1, T2 on, PULSE, OCTAVE, RANGE as set): every track's GENERATE exactly as it was",
+      state(pr6[6400]) == WANT and state(pr6[9000]) == WANT and state(pr6[11500]) == WANT, (state(pr6[6400]), state(pr6[9000]), state(pr6[11500])))
+pr6b, _, _ = run("s2b", [(6400, "probe"), (6600, "btn 12"), (7000, "down 9"), (7040, "keys 0x1"), (7080, "keys 0"), (7120, "up 9"), (11000, "probe"), (11100, "btn 12")], 12000,
+                 env=dict(GRIMM_SAVE_IN=str(OUT / "s.save")))
+check("a slot recalled while playing (at the next bar: the path a song step takes) leaves GENERATE as it is too", state(pr6b[6400]) == WANT and state(pr6b[11000]) == WANT, (state(pr6b[6400]), state(pr6b[11000])))
+# the slots of a V3.0 save from before this (no GENERATE in them) leave it as it is: GENERATE on, a recall of a used slot
 pr7, _, _ = run("s3", mute_all(150) + SET + [(5600, "probe")] + [(7000, "down 9"), (7040, "keys 0x1"), (7080, "keys 0"), (7120, "up 9"), (9000, "probe")], 9500,
                 env=dict(GRIMM_SAVE_IN="tests/data/v3-pregen-saves.bin"))
-check("a slot saved before GENERATE was kept (the V3.0 save before this): recalled with GENERATE on, everything off and the defaults",
-      state(pr7[5600]) == WANT and state(pr7[9000]) == (0, [0, 0, 0, 0], [0, 0, 0, 0], [2, 2, 2, 2]), (state(pr7[5600]), state(pr7[9000])))
+check("a slot saved before GENERATE was kept (the V3.0 save from before it) recalled with GENERATE on: GENERATE as it is",
+      state(pr7[5600]) == WANT and state(pr7[9000]) == WANT, (state(pr7[5600]), state(pr7[9000])))
+
+
+def slot_bytes(path, i):                        # slot i's raw bytes in a state file (compat.c: "slot 2532", then the hex)
+    lines = Path(path).read_text().splitlines()
+    idx = [k for k, ln in enumerate(lines) if ln.startswith("slot ")][i]
+    h = ""
+    for ln in lines[idx + 1:]:
+        if not re.fullmatch(r"[0-9a-f]+", ln.strip()):
+            break
+        h += ln.strip()
+    return bytes.fromhex(h)
+
+
+# a slot made by V3.0-d97f1 (tests/data/v3-gen-in-slots-saves.bin: its slot A has T1 and T2 on, PULSE, OCTAVE, RANGE in the bit 7 of its FM patch bytes): ignored on recall, written 0 when saved again
+run("g97", [(6500, "probe")], 7000, env=dict(GRIMM_SAVE_IN="tests/data/v3-gen-in-slots-saves.bin", GRIMM_STATE_OUT=str(OUT / "g97.state")))
+sa = slot_bytes(OUT / "g97.state", 0)
+bits = lambda sb: [sb[2404 + 32 * t + p] >> 7 for t in range(4) for p in GX_POS]      # noqa: E731
+check("the V3.0-d97f1 save has GENERATE bits in its slot A (the data is what it says it is)", len(sa) == 2532 and any(bits(sa)), bits(sa))
+off = [(6000, "down 2"), (6020, "keys 0x2"), (6040, "keys 0"), (6060, "up 2"), (6200, "down 2"), (6220, "keys 0x8"), (6240, "keys 0"), (6260, "up 2")]   # (T1, T2 off by hand)
+rec = [(7000, "down 9"), (7040, "keys 0x1"), (7080, "keys 0"), (7120, "up 9")]
+pr11, _, _ = run("g97b", mute_all(150) + [(5800, "probe")] + off + [(6600, "probe")] + rec + [(9000, "probe")], 9500, env=dict(GRIMM_SAVE_IN="tests/data/v3-gen-in-slots-saves.bin"))
+check("recalling that slot A with GENERATE switched off by hand: still off (its bits are ignored: it is not applied)", pr11[6600]["gen"] == 0 and state(pr11[9000]) == state(pr11[6600]), (state(pr11[6600]), state(pr11[9000])))
+resave = [(7000, "btn 9"), (7050, "btn 9"), (7100, "enc 2 -9"), (7110, "enc 5 -9"), (7150, "enc 5 1"), (7300, "btn 1"), (7350, "btn 1")]
+run("g97c", [(300, "probe")] + resave, 14000, env=dict(GRIMM_SAVE_IN="tests/data/v3-gen-in-slots-saves.bin", GRIMM_SAVE_OUT=str(OUT / "g97c.save")))
+run("g97d", [(6500, "probe")], 7000, env=dict(GRIMM_SAVE_IN=str(OUT / "g97c.save"), GRIMM_STATE_OUT=str(OUT / "g97d.state")))
+sb = slot_bytes(OUT / "g97d.state", 0)
+check("the same slot saved again by this firmware: those bits written 0 (all four tracks' eight bytes), the slot otherwise the same size", len(sb) == 2532 and not any(bits(sb)) and sb[2404 + 3] & 0x7f == sa[2404 + 3] & 0x7f, bits(sb))
 
 # ---- 5. older projects
 pr8, _, _ = run("old1", [(6500, "probe")], 7000, env=dict(GRIMM_SAVE_IN="tests/data/v1.0-saves.bin"))

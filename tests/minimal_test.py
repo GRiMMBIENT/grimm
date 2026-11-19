@@ -205,7 +205,7 @@ check(f"GLOW on every page: it changes {seen} pixels in all, every one a halo of
 # ---- every page in MINIMAL's frame
 psrc = Path("firmware/src/brutalp.c").read_text(encoding="utf-8")
 SHARED = {n.lower() for n in re.findall(r"case PG_(\w+):", psrc[psrc.index("static int bp_min_page"):psrc.index("static int mn_native")])}
-STAGE = {"source", "perform", "mix2", "levels", "sounds", "projects", "pattern", "song", "sys3",                                         # (stage 2a)
+STAGE = {"source", "perform", "mix2", "levels", "sounds", "projects", "gensave", "pattern", "song", "sys3",                                         # (stage 2a)
          "env", "lfo", "pdline", "pdenv", "tape", "grain", "delay", "space", "master", "drive", "sound",                                 # (stage 2b)
          "fmalgo", "fmop", "scale", "chord", "arp", "system", "sys2"}                                                                   # (stage 2c: every page but HOME's own, MIXER 1 and SEQ GRID: EYE's layout)
 check("the pages MINIMAL draws with BRUTAL's shared picture code (brutalp.c's bp_min_page) are the ones this test knows: " + " ".join(sorted(SHARED)), SHARED == STAGE, f"{sorted(SHARED ^ STAGE)}")

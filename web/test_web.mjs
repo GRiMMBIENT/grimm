@@ -473,8 +473,13 @@ check(saved === null, `settings: ${saved ? `saved at ${saved.ms} ms` : "not save
       const g = Uint8Array.from(work0);                      // (V3.0: a track's GENERATE: one byte in the bit 7 of the FM patch's bytes 3-6 and 8-11 (store.c gen_pk); T3's all set)
       for (const p of [3, 4, 5, 6, 8, 9, 10, 11]) g[2440 + 64 + p] |= 0x80;
       const r = slotFromWork(g, pats), r2 = slotWithPatterns(r, pats);
-      check(eq([...r.subarray(2404, 2532)], [...g.subarray(2440, 2568)]) && eq([...r2.subarray(2404)], [...g.subarray(2440, 2568)]) && (r[2404 + 64 + 3] & 0x80) === 0x80 && (r2[2404 + 64 + 11] & 0x80) === 0x80,
-            "sequencer: a slot made of a project with GENERATE saved (bit 7 of FM patch bytes 3-6, 8-11) keeps every bit, and rewriting its patterns too; the editor never touches them");
+      const gm = Uint8Array.from(g.subarray(2440, 2568));
+      for (const p of [3, 4, 5, 6, 8, 9, 10, 11]) gm[64 + p] &= 0x7f;
+      check(eq([...r.subarray(2404, 2532)], [...gm]) && eq([...r2.subarray(2404)], [...gm]) && (g[2440 + 64 + 3] & 0x80) === 0x80,
+            "sequencer: a slot made of a project with GENERATE saved carries none of it (bit 7 of FM patch bytes 3-6, 8-11 written 0: slots keep no GENERATE), every other FM byte as it was");
+      const sl = Uint8Array.from(slot0);                      // (a slot saved by V3.0-d97f1, with the bits in it: rewriting its patterns keeps it as it is; the firmware ignores them)
+      sl[2404 + 3] |= 0x80;
+      check((slotWithPatterns(sl, pats)[2404 + 3] & 0x80) === 0x80, "sequencer: a slot that has the (ignored) GENERATE bits keeps them when its patterns are rewritten: the editor changes only the patterns");
     }
     await cl.canWrite(OBJ.SLOT + 1, slot0, info.fmt);
     await cl.put(OBJ.SLOT + 1, slot0, info.fmt);

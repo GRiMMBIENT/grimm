@@ -205,12 +205,15 @@ away (ALGO & 31, FEEDBACK & 7, OCTAVES & 7), every save before has 0 there. A pa
 main ROOT / SCALE and MODE (0 MIX, 1 SOLO) are in the working project only: its bytes 224–227 (after the tracks' 208 and the effects' 16): 226 bits 4–7 ROOT, 227 bits 4–7
 SCALE, 227 bit 2 MODE (the slot in use and the selected track in the low bits).
 
-**Also there, V3.0 keeps each track's GENERATE** (hold FX + a black key): one byte G in the bit 7 of eight bytes of the track's FM patch, in this order (bit 0 of G first): the bytes 3, 4, 5, 6, 8, 9, 10, 11
+**Also there, V3.0 keeps each track's GENERATE** (hold FX + a black key) **in the working project only**: one byte G in the bit 7 of eight bytes of the track's FM patch, in this order (bit 0 of G first): the bytes 3, 4, 5, 6, 8, 9, 10, 11
 (operator 1's FINE, LEVEL, ATTACK, DECAY, then operator 2's; their values stop at 99, so bit 7 was never part of one). G = (on | MODE << 1 | (OCTAVE + 3) << 3 | (RANGE − 1) << 6) XOR 0x58: on 0 / 1, MODE 0 DRIFT,
 1 PULSE, 2 STORM, OCTAVE −3 … +3 (the generator's own), RANGE 1 … 3; XOR 0x58 so a save without it (all 0) is all off, DRIFT, OCTAVE 0, RANGE 2; a value past its range reads as the default. In a slot's
 and the working project's patches only (a sound's patch never has it); a firmware before this one reads those bytes whole (a value of 128 or more as 99), so a project saved with GENERATE on or changed loads there
 with those two operators' values raised; only an FM track plays them. A page that rewrites these records keeps them (the editor page copies the tracks' bytes and the FM patches whole). The record sizes and
-the object version are unchanged.
+the object version are unchanged. **Slots A–D do not carry it** (V3.0-d97f1 wrote it into slots: from this version on the bits are written 0 in a slot and ignored on recall; a slot the editor builds from the working
+project has them cleared). Each of the four **generative slots** (SAVE's GENERATE page: the four tracks' GENERATE, nothing else) is the same byte G per track, kept apart from the project: 20 bytes, byte 0 the slots in use (bit s),
+then slot s's tracks 1–4 at 1 + 4 s + t (G without the XOR: on | MODE << 1 | (OCTAVE + 3) << 3 | (RANGE − 1) << 6). They are in the settings' flash sector, a second record 256 bytes in (magic `GGSL`, length 20, CRC-32, then the
+20 bytes), written again whenever the settings are, so they survive updates and a settings PUT; they are **not an editor object and not in a backup**.
 
 ## A slot (2532 bytes)
 

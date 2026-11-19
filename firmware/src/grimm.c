@@ -1211,6 +1211,7 @@ static void clog_p(uint32_t src, uint32_t pg, const volatile int32_t *p, int32_t
 #include "store.c"                              /* SOUNDS, the working project (autosave), slots A..D, undo (store.c) */
 
 /* main loop: SAVE's pages and its held layer, PRESETS, undo, the header's message for a moment */
+static volatile int32_t gs_slot, gs_act;        /* (V3.0) GENERATE (SAVE's third page): SLOT (A..D), ACTION (LOAD, SAVE, ERASE) */
 static volatile int32_t sv_slot, sv_cat, sv_type, sv_act, pj_slot, pj_act;   /* SOUNDS: SLOT, CATEGORY, TYPE (0 ALL,
                                                  * then a source + 1), ACTION; PROJECTS: SLOT (A..D), ACTION */
 static const char *const SV_ACT[3] = {"LOAD", "SAVE", "CLEAR"};
@@ -1279,6 +1280,7 @@ static uint32_t hd_until, as_err;               /* (as_err: an autosave failed, 
                                                  * save, while a computer reads the USB audio (a flash step stops the key
                                                  * scan, the LEDs and the stream ~50 ms: the lights flickered, the
                                                  * recording had a hole); else 2.5 s, 2 s */
+static uint32_t sl_pend, sl_wait;               /* (V3.0) a slot saved or erased by hand is in RAM, its flash write pending (slot_dirty): sl_wait: it waits (the sequencer plays, or a voice sounds): the header says so till it is written */
 static uint32_t as_wait, sv_wait;               /* an autosave waits for the voices to fall silent; that, or a SOUNDS
                                                  * SAVE / CLEAR, waits (ui.c: SAVES WHEN SILENT) */
 static uint32_t sv_said;                        /* (V2) when that wait began: the header says so SV_SAY_MS, then gives
@@ -1327,7 +1329,7 @@ static char *put_ms(char *s, uint32_t q16)      /* a time, ms in Q16: "5 ms", "1
  * tap opens its first page, again the next (round); SYSTEM is HOME's, held */
 enum { PG_SOUND, PG_SOURCE, PG_ENV, PG_LFO, PG_SCALE, PG_CHORD, PG_SONG, PG_HOME, PG_MIX1, PG_MIX2, PG_SYSTEM,
        PG_SYS2, PG_SOUNDS, PG_PROJECTS, PG_ARP, PG_GRID, PG_PATTERN, PG_TAPE, PG_GRAIN, PG_DELAY, PG_SPACE, PG_PERFORM,
-       PG_TRACK, PG_FMALGO, PG_FMOP, PG_MASTER, PG_DRIVE, PG_SYS3, PG_PDLINE, PG_PDENV, PG_LEVELS, NPAGE };   /* (the newer last: MIDI LEARN's links keep the pages' numbers they
+       PG_TRACK, PG_FMALGO, PG_FMOP, PG_MASTER, PG_DRIVE, PG_SYS3, PG_PDLINE, PG_PDENV, PG_LEVELS, PG_GENSAVE, NPAGE };   /* (the newer last: MIDI LEARN's links keep the pages' numbers they
                                                  * have; in their button's round by pg_key. TRACK: gone in step 25, its
                                                  * number kept: sys_load moves its links onto HOME) */
 typedef struct {
@@ -1376,12 +1378,13 @@ static const page_t PAGES[NPAGE] = {
                                                  * LINE 2) */
     {"LEVELS", BTN_HOME, 1, 0, 1, {"T1", "T2", "T3", "T4"}},   /* (V3.0: HOME's 4th page, after MIXER 2: KNOB 1..4 are T1..T4's LEVEL, the
                                                  * same value as HOME's VOLUME and MIXER 1's LEVEL; no selected track) */
+    {"GENERATE", BTN_SAVE, 1, 0, 1, {"SLOT", "", "", "ACTION"}},   /* (V3.0: SAVE's third page, after PROJECTS: the four generative slots A..D, each the four tracks' GENERATE; as PROJECTS: LOAD, SAVE, ERASE; gs_do) */
 };
 static uint32_t pg_key(uint32_t p)              /* its place in its button's round */
 {
     return p == PG_FMALGO ? PG_SOUND * 4u + 1u : p == PG_FMOP ? PG_SOUND * 4u + 2u :
            p == PG_PDLINE ? PG_SOURCE * 4u + 1u : p == PG_PDENV ? PG_SOURCE * 4u + 2u :
-           p == PG_LEVELS ? PG_MIX2 * 4u + 1u : p * 4u;   /* (V2: PHASE's pages after SOURCE; V3.0: LEVELS after MIXER 2) */
+           p == PG_LEVELS ? PG_MIX2 * 4u + 1u : p == PG_GENSAVE ? PG_PROJECTS * 4u + 1u : p * 4u;   /* (V2: PHASE's pages after SOURCE; V3.0: LEVELS after MIXER 2, GENERATE after PROJECTS) */
 }
 static int pg_on(uint32_t p)                    /* in its button's round now (FM ALGO, FM OP: an FM track's only) */
 {
@@ -1490,6 +1493,7 @@ static volatile int32_t *knob_param(uint32_t pg, uint32_t k)   /* what KNOB k + 
     case PG_PATTERN: return k == 0u ? &seq[sel].steps : k == 1u ? &seq[sel].div : k == 2u ? &seq[sel].swing : &seq[sel].mode;
     case PG_SOUNDS: return k == 0u ? &sv_slot : k == 1u ? &sv_cat : k == 2u ? &sv_type : &sv_act;
     case PG_PROJECTS: return k == 0u ? &pj_slot : k == 3u ? &pj_act : 0;   /* (CATEGORY, TYPE: "-") */
+    case PG_GENSAVE: return k == 0u ? &gs_slot : k == 3u ? &gs_act : 0;
     case PG_SYSTEM: return k == 0u ? &sy_col : k == 1u ? &sy_mch : k == 2u ? &sy_tune : &sy_scr;
     case PG_SYS2: return k == 0u ? &sy_learn : k == 1u ? &sy_out : k == 2u ? &sy_fac : &sy_clk;
     case PG_SYS3: return k == 0u ? &sy_latch : k == 1u ? &sy_vel : k == 2u ? &sy_theme : k == 3u && sy_theme == 2 ? &sy_glow : 0;   /* (V2: LATCH, VELOCITY; V3.0: THEME; GLOW in MINIMAL) */
@@ -1507,7 +1511,7 @@ static int32_t knob_max(uint32_t pg, uint32_t k)
     return pg == PG_SOUND ? sel_engine()->max[k] : pg == PG_SOURCE ? (k == 3u ? 127 : k == 2u ? NVT - 1 : k ? 1 : (int32_t)NENG - 1) :
            pg == PG_GRID ? GRID_MAX[k] : pg == PG_PATTERN ? PATT_MAX[k] :
            pg == PG_SOUNDS ? (k == 0u ? SND_N - 1 : k == 1u ? NCAT - 1 : k == 2u ? (int32_t)NENG : 2) :
-           pg == PG_PROJECTS ? 3 : pg == PG_SCALE ? (k >= 2u ? 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
+           pg == PG_PROJECTS ? 3 : pg == PG_GENSAVE ? (k == 0u ? 3 : 2) : pg == PG_SCALE ? (k >= 2u ? 1 : k ? NSCALE - 1 : 11) : pg == PG_CHORD ? (k ? NVOICING - 1 : NCHORD - 1) :
            pg == PG_ARP ? (k == 0u ? NARPMODE - 1 : k == 1u ? NARPRATE - 1 : k == 2u ? 4 : 100) :
            pg == PG_LFO ? (k == 0u ? 127 : k == 1u ? 100 : k == 2u ? NLFODEST - 1 : NLFOSHAPE - 1) :
            pg == PG_SONG ? (k == 0u ? SONG_N - 1 : k == 1u ? SONG_END : k == 2u ? 16 : NSONGMODE - 1) :
@@ -1751,6 +1755,13 @@ static void slot_do_save(uint32_t s)            /* the state into slot s (used: 
     }
     ow_slot = -1;
     slot_save(s);
+    sl_pend = 1;                                /* (in RAM now, the slot in use at once; the flash write comes with the autosave: when the sequencer stands, the hands rest, no voice sounds) */
+    if (playing || !save_gate(0)) {             /* (V3.0: it cannot be written now: said, and the header keeps saying so till it is: sl_wait) */
+        m[0] = (char)('A' + s), m[1] = ':', m[2] = ' ';   /* ("A: SAVES WHEN SILENT") */
+        put_s(m + 3, playing ? "SAVES ON STOP" : "SAVES WHEN SILENT");
+        hd_say(m);
+        return;
+    }
     put_s(m, "SAVED "), m[6] = (char)('A' + s), m[7] = 0;
     hd_say(m);
 }
@@ -1774,8 +1785,74 @@ static void sv_sound(uint32_t act, uint32_t i, uint32_t cat, uint32_t t)   /* SO
     int rc = act == 1u ? snd_save(i, t, cat) : snd_clear(i);
     hd_say(rc ? "NOT DONE" : act == 1u ? "SAVED" : "CLEARED");
 }
+/* ---- (V3.0) SAVE's third page, GENERATE: the four generative slots A..D, each the four tracks' GENERATE (on / off, MODE, OCTAVE, RANGE) and nothing else, kept in the settings' sector (flash_store.c gsl_*).
+ * SAVE writes at once, also while tracks generate and the sequencer plays: the flash write inside a faded window (fg_begin / fg_end: the output fades out over one block, zeros, ~24 ms of flash, a fade in:
+ * about 50 ms of dip), no waiting for silence. LOAD applies at once: a track switched on starts as if switched on by hand, one switched off lets its pattern play again as ever. Not undoable */
+static int32_t gow_slot = -1;                   /* a used generative slot asked to be saved into: the same again within 3 s */
+static uint32_t gow_until;
+static int gs_used(uint32_t s) { return gsl_rec[0] >> (s & 3u) & 1u; }
+static int gs_save(uint32_t s)
+{
+    uint32_t t;
+    for (t = 0; t < NT; t++) gsl_rec[1u + 4u * (s & 3u) + t] = (uint8_t)gen_code(t);
+    gsl_rec[0] |= (uint8_t)(1u << (s & 3u));
+    return gsl_save();
+}
+static void gs_load(uint32_t s)
+{
+    uint32_t t;
+    for (t = 0; t < NT; t++) gen_set(t, gsl_rec[1u + 4u * (s & 3u) + t]);
+}
+static int gs_erase(uint32_t s)
+{
+    uint32_t t;
+    for (t = 0; t < NT; t++) gsl_rec[1u + 4u * (s & 3u) + t] = 0;
+    gsl_rec[0] &= (uint8_t)~(1u << (s & 3u));
+    return gsl_save();
+}
+static void gs_say(uint32_t s, const char *tail)   /* "GEN A SAVED" */
+{
+    char m[24], *e = put_s(m, "GEN ");
+    e[0] = (char)('A' + (s & 3u)), e[1] = ' ', e[2] = 0;
+    put_s(e + 2, tail);
+    hd_say(m);
+}
+static void gs_do(void)                         /* OCT+ on the GENERATE page: its ACTION */
+{
+    uint32_t s = (uint32_t)gs_slot & 3u;
+    int rc;
+    switch (clamp(gs_act, 0, 2)) {
+    case 0:
+        if (!gs_used(s)) { gs_say(s, "EMPTY"); return; }
+        gs_load(s);
+        gs_say(s, "LOADED");
+        return;
+    case 1:
+        if (gs_used(s) && !(gow_slot == (int32_t)s && fm1_ms < gow_until)) {
+            char m[24], *e = put_s(m, "AGAIN: OVERWRITE GEN ");
+            e[0] = (char)('A' + s), e[1] = 0;
+            gow_slot = (int32_t)s, gow_until = fm1_ms + 3000u;
+            put_s(hd_msg, m), hd_until = gow_until;
+            return;
+        }
+        gow_slot = -1;
+        fg_begin();
+        rc = gs_save(s);
+        fg_end();
+        gs_say(s, rc ? "NOT SAVED" : "SAVED");
+        return;
+    default:
+        if (!gs_used(s)) { gs_say(s, "EMPTY"); return; }
+        fg_begin();
+        rc = gs_erase(s);
+        fg_end();
+        gs_say(s, rc ? "NOT ERASED" : "ERASED");
+        return;
+    }
+}
 static void sv_do(void)                         /* OCT+ on a SAVE page: its ACTION */
 {
+    if (page == PG_GENSAVE) { gs_do(); return; }   /* (V3.0) */
     if (page == PG_SOUNDS) {
         uint32_t i = (uint32_t)clamp(sv_slot, 0, SND_N - 1);
         const uint8_t *r = snd_rec(i);
@@ -1800,6 +1877,7 @@ static void sv_do(void)                         /* OCT+ on a SAVE page: its ACTI
         if (!slot_used((uint32_t)pj_slot & 3u)) { hd_say("EMPTY"); return; }
         undo_take(UK_ONE | ++uk_n, pj_slot & 3);
         slot_erase((uint32_t)pj_slot & 3u);
+        sl_pend = 1;                            /* (V3.0: its flash write pending, as a save's) */
         hd_say("ERASED");
         return;
     default:
@@ -2284,6 +2362,7 @@ static void app_main(void)
     seq_init();
     store_boot();                               /* the working project and the slots, as the FM-1 was left */
     pj_slot = slot_cur;
+    gsl_load();                                 /* (V3.0: the generative slots, from the settings' sector) */
     sys_load();                                 /* (the settings: the octave, SYSTEM's; the accent before the boot
                                                  * screen) */
 #ifdef DINGHY_HOST
@@ -2821,6 +2900,8 @@ static void app_main(void)
             uint32_t w = !playing && (as_wait || sv_pend >= 0) && !save_gate(fm1_ms - t_touch);
             if (w && !sv_wait) sv_said = fm1_ms;
             sv_wait = w;
+            if (!slot_dirty) sl_pend = 0;       /* (V3.0: a slot saved or erased by hand: its flash write done) */
+            sl_wait = sl_pend && (playing || as_wait);
         }
         if (set_dirty && save_gate(fm1_ms - t_touch) && !playing && fm1_ms - set_t > (usb_recording() ? SAVE_REST_REC_MS : 2000u)) {   /* 2 s
                                                  * after the change, when silent (rc11: a computer recording from the USB
@@ -2854,7 +2935,7 @@ static void app_main(void)
          * says so */
         if (playing) as_wait = 0;
         if (!playing && !ed_open() && fm1_ms - t_touch >= (usb_recording() ? SAVE_REST_REC_MS : 2500u) &&
-            (!as_last || fm1_ms - as_last >= 20000u) &&
+            (!as_last || fm1_ms - as_last >= 20000u || sl_pend) &&   /* (V3.0: not the 20 s between two autosaves for a slot saved by hand: it goes at once the hands rest) */
             fm1_ms >= as_next) {                /* (an editor's PUT open: its bytes are in st_img) */
             uint32_t g = st_gen;
             as_next = fm1_ms + 500u;

@@ -255,6 +255,20 @@ static void bp_projects(void)
     }
 }
 
+/* ---- (V3.0) GENERATE (SAVE's third page): the generative slots A .. D as four tiles, as PROJECTS': the selected black with a red frame; each says the tracks it switches on, or EMPTY */
+static void bp_gensave(void)
+{
+    int32_t i;
+    for (i = 0; i < 4; i++) {
+        int32_t x = (i & 1) * 119, y = (i >> 1) * 82, on = i == (gs_slot & 3), used = gs_used((uint32_t)i);
+        char st[24], nm[2] = {(char)('A' + i), 0};
+        if (used) gs_tracks(st, (uint32_t)i); else put_s(st, "EMPTY");
+        bp_box(x, y, 115, 78, used ? BP_C1 : BP_C2, on);
+        bp_a(x + 8, y + 10, nm, &BRF16, 3, on ? ui_acc : used ? BP_INK : UI_M);
+        bp_ttr(x + 107, y + 62, st, &BRT14, on ? BP_ON : BP_INK);
+    }
+}
+
 /* ---- PATTERN: the patterns A .. D as four tiles (A: the one there is, its steps or PLAY), under them the steps big, the division, the swing and the play mode */
 static void bp_pattern(void)
 {
@@ -1011,7 +1025,7 @@ static int br_native(void)
     if (host_prim) return 1;
 #endif
     switch (page) {
-    case PG_HOME: case PG_SOURCE: case PG_PERFORM: case PG_MIX1: case PG_MIX2: case PG_LEVELS: case PG_SOUNDS: case PG_PROJECTS: case PG_PATTERN: case PG_SONG: case PG_SYS3:
+    case PG_HOME: case PG_SOURCE: case PG_PERFORM: case PG_MIX1: case PG_MIX2: case PG_LEVELS: case PG_SOUNDS: case PG_PROJECTS: case PG_GENSAVE: case PG_PATTERN: case PG_SONG: case PG_SYS3:
     case PG_ENV: case PG_LFO: case PG_PDLINE: case PG_PDENV: case PG_TAPE: case PG_GRAIN: case PG_DELAY: case PG_SPACE: case PG_MASTER: case PG_DRIVE:
         return 1;
     case PG_SOUND: case PG_FMALGO: case PG_FMOP: case PG_SCALE: case PG_CHORD: case PG_ARP: case PG_SYSTEM: case PG_SYS2:
@@ -1034,6 +1048,7 @@ static void br_pic(void)
     case PG_LEVELS: bp_levels(); return;
     case PG_SOUNDS: bp_sounds(); return;
     case PG_PROJECTS: bp_projects(); return;
+    case PG_GENSAVE: bp_gensave(); return;
     case PG_PATTERN: bp_pattern(); return;
     case PG_SONG: bp_song(); return;
     case PG_SYS3: bp_sys3(); return;
@@ -1072,7 +1087,7 @@ static void br_pic(void)
 static int bp_min_page(void)
 {
     switch (page) {
-    case PG_SOURCE: case PG_PERFORM: case PG_MIX2: case PG_LEVELS: case PG_SOUNDS: case PG_PROJECTS: case PG_PATTERN: case PG_SONG: case PG_SYS3:
+    case PG_SOURCE: case PG_PERFORM: case PG_MIX2: case PG_LEVELS: case PG_SOUNDS: case PG_PROJECTS: case PG_GENSAVE: case PG_PATTERN: case PG_SONG: case PG_SYS3:
     case PG_ENV: case PG_LFO: case PG_PDLINE: case PG_PDENV: case PG_TAPE: case PG_GRAIN: case PG_DELAY: case PG_SPACE: case PG_MASTER: case PG_DRIVE:
     case PG_SOUND: case PG_FMALGO: case PG_FMOP: case PG_SCALE: case PG_CHORD: case PG_ARP: case PG_SYSTEM: case PG_SYS2:
         return 1;

@@ -759,9 +759,11 @@ export function slotWithPatterns(slot, pats) {               // a copy of a slot
   });
   return o;
 }
+const GEN_BYTES = [3, 4, 5, 6, 8, 9, 10, 11];                // (the FM patch bytes whose bit 7 holds a track's GENERATE in the working project: store.c gen_pk)
 export function slotFromWork(work, pats) {                   // a used slot made of the working project's tracks and FM patches
   const o = new Uint8Array(SEQ.SLOT_LEN);                    // and these patterns (an empty slot, or the page's own engine)
   o[0] = 1, o.set(work.subarray(0, SEQ.WORK_TRACKS), 4), o.set(work.subarray(SEQ.WORK_FM, SEQ.WORK_FM + SEQ.FM_LEN), SEQ.SLOT_FM);
+  for (let t = 0; t < 4; t++) for (const p of GEN_BYTES) o[SEQ.SLOT_FM + t * 32 + p] &= 0x7f;   // (V3.0: a slot carries no GENERATE: the project's bits, in bit 7 of these FM patch bytes, are not copied)
   return slotWithPatterns(o, pats);
 }
 export function slotTrack(slot, t, off = 4) {                // a slot's (off 4) or the working project's (off 0) track t: its source

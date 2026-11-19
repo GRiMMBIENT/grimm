@@ -181,6 +181,7 @@ static void ui_head_text(void)
     }
     if (sv_wait && fm1_ms - sv_said < SV_SAY_MS)   /* (a save waits: a voice sounds, a latched note; said ~2 s) */
         put_s(ui_hl, "SAVES WHEN SILENT");
+    if (sl_wait) put_s(ui_hl, playing ? "SAVING ON STOP" : "SAVING WHEN SILENT");   /* (V3.0: a slot saved by hand waits for its flash write: said till it is written) */
     if (fm1_ms < hd_until) put_s(ui_hl, hd_msg);   /* (a moment: SAVED, LOADED, a sound's name) */
     if (learn_st) put_s(ui_hl, learn_st == 1u ? "TURN A KNOB" : "MOVE A CC");   /* (MIDI LEARN, till it ends) */
     if (as_err) put_s(ui_hl, "SAVE ERROR: RETRYING");
@@ -214,11 +215,11 @@ static void ui_head_text(void)
         if (ui_th->fit8 && room >= 0 && ui_len(ui_hl) > room) ui_hl[room] = 0;
         ui_bat = -1;                            /* (no tempo: no battery) */
     }
-    ui_hmsg = fm1_ms < hd_until || (sv_wait && fm1_ms - sv_said < SV_SAY_MS) || as_err || learn_st || save_held;   /* (a message in the left) */
+    ui_hmsg = fm1_ms < hd_until || (sv_wait && fm1_ms - sv_said < SV_SAY_MS) || sl_wait || as_err || learn_st || save_held;   /* (a message in the left) */
     if (ui_th->fit8) {                          /* the left fits beside the right (the battery, the tempo); a message
                                                  * that does not: the right side gives way while it shows; then cut */
         int32_t x0 = 3 + 10 + 8 * ui_len(ui_hb) + 3 + 5, rw = 8 * ui_len(ui_hr) + (ui_bat >= 0 ? UI_BAT_W + 4 : 0), room;
-        int msg = fm1_ms < hd_until || (sv_wait && fm1_ms - sv_said < SV_SAY_MS) || as_err || learn_st || save_held;
+        int msg = fm1_ms < hd_until || (sv_wait && fm1_ms - sv_said < SV_SAY_MS) || sl_wait || as_err || learn_st || save_held;
         room = (232 - (rw ? rw + 8 : 0) - x0) / 8;
         if (msg && ui_len(ui_hl) > room) ui_hr[0] = 0, ui_bat = -1, room = (232 - x0) / 8;
         if (room >= 0 && ui_len(ui_hl) > room) ui_hl[room] = 0;
@@ -367,7 +368,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
     }
     if (page == PG_PERFORM) { perform_slab(k, S); return; }   /* (what the tricks do, no knobs) */
     if (PAGES[page].btn == BTN_SEQ && sel_held) { S->dim = 0; lock_slab(k, S); return; }   /* (the step's locks) */
-    if (!p) { S->fill = 0; if (page == PG_PROJECTS) put_s(S->val, "-"); return; }   /* ("-": no knob there) */
+    if (!p) { S->fill = 0; if (page == PG_PROJECTS || page == PG_GENSAVE) put_s(S->val, "-"); return; }   /* ("-": no knob there) */
     S->fill = (uint8_t)((clamp(v, 0, mx) * 8 + mx / 2) / (mx ? mx : 1));
     if (page == PG_GRID && k == 0u && v) S->fill = (uint8_t)(1 + (v - 1) * 7 / 126);   /* (a note: at least 1) */
     switch (page) {
@@ -458,7 +459,7 @@ static void ui_slab_make(uint32_t k, slab_t *S)
         else ui_3(S->val, (uint32_t)clamp(v, 10, 100));
         return;
     case PG_CHORD: put_s(S->val, k ? VC_NAME[clamp(v, 0, NVOICING - 1)] : CH_SHORT[clamp(v, 0, NCHORD - 1)]); return;
-    case PG_PROJECTS:
+    case PG_PROJECTS: case PG_GENSAVE:
         if (k == 0u) { S->val[0] = (char)('A' + (v & 3)), S->val[1] = 0; return; }
         put_s(S->val, PJ_ACT[clamp(v, 0, 3)]);
         return;
@@ -1884,6 +1885,28 @@ static void pic_projects(void)                  /* Save: the slots A..D, used or
     }
 }
 
+static char *gs_tracks(char *s, uint32_t t0)    /* (V3.0) the tracks a generative slot switches on: "T1 T3", or "ALL OFF" */
+{
+    uint32_t t, n = 0;
+    for (t = 0; t < NT; t++)
+        if (gsl_rec[1u + 4u * t0 + t] & 1u) {
+            if (n++) s = put_s(s, " ");
+            s = put_u(put_s(s, "T"), t + 1u);
+        }
+    return n ? s : put_s(s, "ALL OFF");
+}
+static void pic_gensave(void)                   /* (V3.0) SAVE's GENERATE page: the generative slots A..D: the tracks each switches on, or EMPTY */
+{
+    int32_t i;
+    for (i = 0; i < 4; i++) {
+        char l[12], v[24];
+        put_s(l, "GEN A");
+        l[4] = (char)('A' + i);
+        if (gs_used((uint32_t)i)) gs_tracks(v, (uint32_t)i); else put_s(v, "EMPTY");
+        ui_row(i, i == (gs_slot & 3), l, v, gs_used((uint32_t)i) ? UI_L : UI_M);
+    }
+}
+
 /* System (halved): COLOUR's four swatches (the chosen one ringed), then a row a setting; SYSTEM 2: MIDI LEARN's links,
  * the newest first */
 static void sys_row(int32_t i, const char *l, const char *v)
@@ -2028,6 +2051,7 @@ static void ui_pic_draw(void)
     case PG_PERFORM: pic_perform(); return;
     case PG_SOUNDS: pic_sounds(); return;
     case PG_PROJECTS: pic_projects(); return;
+    case PG_GENSAVE: pic_gensave(); return;
     case PG_SYSTEM: pic_system(); return;
     case PG_SYS2: pic_sys2(); return;
     case PG_SYS3: pic_sys3(); return;
@@ -2077,6 +2101,8 @@ static uint32_t ui_pic_key(void)
     if (PAGES[page].btn == BTN_SAVE) {
         UI_H(sv_slot), UI_H(sv_type), UI_H(pj_slot), UI_H(slot_cur), UI_H(st_gen), UI_H(seq_recall);
         for (t = 0; t < 4u; t++) UI_H(slots[t][0]);
+        UI_H(gs_slot);                          /* (V3.0: GENERATE's slots: the SLOT, what each holds) */
+        for (t = 0; t < GSL_LEN; t++) UI_H(gsl_rec[t]);
     }
     if (page == PG_SOUND && sel_eng() == ENG_SAMPLE) {
         k = sp_slot(trk[sel].p[ENG_SAMPLE]);

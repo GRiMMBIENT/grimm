@@ -48,6 +48,16 @@ static uint32_t crc32(const uint8_t *p, uint32_t n)
     }
     return ~c;
 }
+/* (V3.0) the generative slots (SAVE's GENERATE page, grimm.c gs_*): a second record in the settings' sector, 256 bytes in: [magic][length][crc32] then GSL_LEN bytes in one write (the crc says whether a cut
+ * write is whole): byte 0 the slots in use (bit s), then slot s's four tracks' GENERATE codes at 1 + 4 s + t (store.c gen_code). A settings save erases the whole sector, so it writes this record again
+ * from RAM (gsl_rec); a generative save erases the sector and writes the settings as last loaded or saved (set_img: what is in the flash, not an unsaved change) and this record. Costs no sector: 32 bytes of
+ * the sector's 3.8 KB spare; a flash write of ~24 ms (the erase ~17 ms, three page programs ~2.3 ms) */
+#define GSL_MAGIC 0x4C534747u                   /* "GGSL" */
+#define GSL_AT (SETTINGS_AT + 256u)
+#define GSL_LEN 20u
+static uint8_t gsl_rec[GSL_LEN];                /* the slots in RAM (all empty: zeros) */
+static uint8_t set_img[256];                    /* the settings' record as the flash holds it (loaded or saved), */
+static uint32_t set_img_n;                      /* .. and its length (0: none) */
 static int settings_load(void *p, uint32_t n)   /* 0: loaded; else p is untouched */
 {
     static uint8_t buf[256];
@@ -57,20 +67,64 @@ static int settings_load(void *p, uint32_t n)   /* 0: loaded; else p is untouche
     if (st_read(SETTINGS_AT + sizeof h, buf, n) || crc32(buf, n) != h[2])
         return -1;
     memcpy(p, buf, n);
+    memcpy(set_img, buf, n), set_img_n = n;
     return 0;
 }
-static int settings_save(const void *p, uint32_t n)   /* p in RAM, n <= 256 */
+static int settings_put(const void *p, uint32_t n)   /* the settings' record into the erased sector */
 {
-    uint32_t h[3] = {SETTINGS_MAGIC, n, 0}, took;
+    uint32_t h[3] = {SETTINGS_MAGIC, n, 0};
     int rc;
-    if (!flash_ok || n > 256u)
-        return -1;
     h[2] = crc32(p, n);
-    if ((rc = fl_erase4k(SETTINGS_AT, &took)) != 0)
-        return rc;
     if ((rc = fs_write(SETTINGS_AT + sizeof h, p, n)) != 0)
         return rc;
     return fs_write(SETTINGS_AT, (const uint8_t *)h, sizeof h);   /* the header last: a cut save stays invalid */
+}
+static int gsl_put(void)                        /* the generative record into the erased sector (none when no slot is in use: the sector's erased bytes say so) */
+{
+    uint8_t b[12 + GSL_LEN];
+    uint32_t h[3] = {GSL_MAGIC, GSL_LEN, crc32(gsl_rec, GSL_LEN)}, k;
+    if (!gsl_rec[0])
+        return 0;
+    memcpy(b, h, sizeof h);
+    for (k = 0; k < GSL_LEN; k++) b[12 + k] = gsl_rec[k];
+    return fs_write(GSL_AT, b, sizeof b);
+}
+static void gsl_load(void)                      /* at power-on: the slots as the flash holds them (a bad or no record: all empty) */
+{
+    uint8_t b[12 + GSL_LEN];
+    uint32_t h[3], k;
+    for (k = 0; k < GSL_LEN; k++) gsl_rec[k] = 0;
+    if (!flash_ok || st_read(GSL_AT, b, sizeof b))
+        return;
+    memcpy(h, b, sizeof h);
+    if (h[0] != GSL_MAGIC || h[1] != GSL_LEN || crc32(b + 12, GSL_LEN) != h[2] || b[12] > 15u)
+        return;
+    for (k = 0; k < GSL_LEN; k++) gsl_rec[k] = b[12 + k];
+}
+static int settings_save(const void *p, uint32_t n)   /* p in RAM, n <= 256 */
+{
+    uint32_t took;
+    int rc;
+    if (!flash_ok || n > 256u)
+        return -1;
+    if ((rc = fl_erase4k(SETTINGS_AT, &took)) != 0)
+        return rc;
+    memcpy(set_img, p, n), set_img_n = n;
+    if ((rc = settings_put(p, n)) != 0)
+        return rc;
+    return gsl_put();   /* (the generative slots: the erase took them) */
+}
+static int gsl_save(void)                       /* the generative slots (gsl_rec) to the flash: the sector erased, the settings as the flash had them, this record */
+{
+    uint32_t took;
+    int rc;
+    if (!flash_ok)
+        return -1;
+    if ((rc = fl_erase4k(SETTINGS_AT, &took)) != 0)
+        return rc;
+    if (set_img_n && (rc = settings_put(set_img, set_img_n)) != 0)
+        return rc;
+    return gsl_put();
 }
 
 /* ---- GR!MM: the sample area (samples.c) and SysEx for the app. An erase or a write stops everything (the

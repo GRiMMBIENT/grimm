@@ -119,6 +119,12 @@ static int settings_save(const void *p, uint32_t n)
     return 0;
 }
 
+/* ---- (V3.0) the generative slots (flash_store.c's gsl_*): in RAM here, as the settings are not kept either beyond the page's own copy */
+#define GSL_LEN 20u
+static uint8_t gsl_rec[GSL_LEN];
+static void gsl_load(void) {}
+static int gsl_save(void) { return 0; }
+
 /* ---- MIDI: in from Web MIDI (web_midi), out nowhere; no MIDI clock here (GR!MM V2: platform.c's ring stays empty) */
 static uint32_t rt_now(void) { return 0; }
 static uint8_t mq[64][3];

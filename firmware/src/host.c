@@ -133,6 +133,23 @@ static int settings_load(void *p, uint32_t n)
     memcpy(p, host_store + 4, n);
     return 0;
 }
+/* (V3.0) the generative slots (flash_store.c's gsl_*): in RAM here, kept between two runs in a file: GRIMM_GEN_OUT written at every save, GRIMM_GEN_IN read at power-on (tests/gensave_test.py) */
+#define GSL_LEN 20u
+static uint8_t gsl_rec[GSL_LEN];
+static void gsl_load(void)
+{
+    FILE *f = getenv("GRIMM_GEN_IN") ? fopen(getenv("GRIMM_GEN_IN"), "rb") : 0;
+    if (!f) return;
+    if (fread(gsl_rec, 1, GSL_LEN, f) != GSL_LEN || gsl_rec[0] > 15u) memset(gsl_rec, 0, GSL_LEN);
+    fclose(f);
+}
+static int gsl_save(void)
+{
+    FILE *f = getenv("GRIMM_GEN_OUT") ? fopen(getenv("GRIMM_GEN_OUT"), "wb") : 0;
+    if (f) fwrite(gsl_rec, 1, GSL_LEN, f), fclose(f);
+    printf("%6u ms  generative slots saved (%u in use)\n", fm1_ms, (unsigned)__builtin_popcount(gsl_rec[0]));
+    return 0;
+}
 static int settings_save(const void *p, uint32_t n)
 {
     host_store[0] = 1, host_store[1] = (uint8_t)n, host_store[2] = (uint8_t)(n >> 8);

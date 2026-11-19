@@ -244,6 +244,8 @@ def burst(ms):
             turn(K1, rnd.randint(-5, 5)); turn(K4, rnd.choice([-3, 1, 2])); tap(OCTU)
             tap(SAVE)
             turn(K1, rnd.randint(-3, 3)); turn(K4, rnd.choice([-3, 1, 2, 3])); tap(OCTU)
+            tap(SAVE)                           # (V3.0) the GENERATE page: SLOT, ACTION (LOAD, SAVE, ERASE), OCT+ (the flash write inside the fade, while tracks generate too)
+            turn(K1, rnd.randint(-3, 3)); turn(K4, rnd.choice([-3, 1, 2])); tap(OCTU); tap(OCTU, 30)
             tap(OCTD)
         elif x < 0.905:                         # SEL held on SEQ's pages: the knobs lock the step; OCT-: cleared
             page(SEQ, rnd.choice([1, 2]))
@@ -352,6 +354,8 @@ at(20, f"down {FX}"); tap(OCTD, 60); at(100, f"up {FX}")   # (V3.0) FX LOCK: FX 
 for k in (0, 1, 2, 3, 5, 8, 10, 13, 17, 21, 24):
     set_keys(1 << k, 60); set_keys(0, 60)
 tap(OCTU, 40); tap(OCTD, 40); tap(HOME)
+for act in (1, 1, 0, 2, 0):                     # (V3.0) the GENERATE page: SAVE x3, a slot, ACTION SAVE (twice: asks again, writes), LOAD, ERASE, LOAD (empty), then back
+    tap(SAVE); tap(SAVE); tap(SAVE); turn(K1, -9); turn(K1, act); turn(K4, -9); turn(K4, act); tap(OCTU, 60); tap(OCTD, 60)
 checks.append(f"{t} upgrade")                   # version 5's project and slots, come back from
 for i in range(4):                              # (every track LATCH OFF: the autosave waits for silence)
     track(i)

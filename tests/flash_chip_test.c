@@ -17,8 +17,10 @@ static void irq_restore(uint32_t f) { (void)f; }
 static int fl_read_ram(uint32_t off, uint8_t *dst, uint32_t n) { memcpy(dst, sim_mem + off, n); return 0; }
 static void fm1_wdt_feed(void) {}
 static const uint8_t *fm1_xip_ptr(uint32_t off) { return sim_mem + off; }
+static uint32_t sim_erases;                     /* the sector erases made */
 static int fl_erase4k(uint32_t off, uint32_t *took)             /* a 4 KiB sector to 0xFF (NOR) */
 {
+    sim_erases++;
     if ((off & 0xFFFu) || off >= sizeof sim_mem) return -1;
     memset(sim_mem + off, 0xFF, 4096);
     *took = 50000;
@@ -48,6 +50,7 @@ static void check(const char *what, int ok)
 static void power_cycle(void)                   /* RAM gone, the flash kept: the id read again at power-on */
 {
     flash_ok = 0;
+    set_img_n = 0;                              /* (the settings as the flash holds them: read again with settings_load) */
     flash_probe();
 }
 static int erased(void)
@@ -116,6 +119,41 @@ static void skip_blank(void)                    /* V3.0: a sector's data with it
     check("settings: the body and the header are the two programs (no blank page, no more)", (settings_save(img, 40), sim_progs - p0 == 2));
 }
 
+static void gen_slots(uint32_t id)              /* V3.0: the generative slots (SAVE's GENERATE page) share the settings' sector: neither save loses the other */
+{
+    uint8_t set[40], set2[40], got[40], keep[GSL_LEN];
+    uint32_t i, p0, e0;
+    char what[240];
+    for (i = 0; i < sizeof set; i++) set[i] = (uint8_t)(i * 7 + 3), set2[i] = (uint8_t)(i * 5 + 9);
+    memset(sim_mem, 0xFF, sizeof sim_mem);
+    sim_id = id;
+    power_cycle();
+    memset(gsl_rec, 0, sizeof gsl_rec);
+    gsl_rec[0] = 5, gsl_rec[1] = 0x59, gsl_rec[4] = 0x58, gsl_rec[9] = 0x71, gsl_rec[12] = 0xA2;      /* (slots A and C in use) */
+    memcpy(keep, gsl_rec, sizeof keep);
+    p0 = sim_progs, e0 = sim_erases;
+    snprintf(what, sizeof what, "id 0x%06X: a generative save with no settings ever saved: one erase, one program, the slots come back after a power cycle, no settings", id);
+    check(what, gsl_save() == 0 && sim_erases - e0 == 1 && sim_progs - p0 == 1 && (memset(gsl_rec, 0, sizeof gsl_rec), power_cycle(), gsl_load(), !memcmp(gsl_rec, keep, sizeof keep)) && settings_load(got, sizeof got) != 0);
+    snprintf(what, sizeof what, "id 0x%06X: a settings save after it keeps the slots (the erase takes the sector: the record is written again from RAM): the settings, then the slots, after a power cycle", id);
+    check(what, settings_save(set, sizeof set) == 0 && (power_cycle(), memset(gsl_rec, 0, sizeof gsl_rec), gsl_load(), !memcmp(gsl_rec, keep, sizeof keep)) && settings_load(got, sizeof got) == 0 && !memcmp(got, set, sizeof got));
+    gsl_rec[1] = 0x5A, gsl_rec[0] |= 2, gsl_rec[5] = 0x60;
+    memcpy(keep, gsl_rec, sizeof keep);
+    p0 = sim_progs, e0 = sim_erases;
+    snprintf(what, sizeof what, "id 0x%06X: a generative save after a settings save: one erase, three programs (the settings' two, the slots' one), the settings as the flash had them (also after a settings change in RAM that is not saved)", id);
+    check(what, gsl_save() == 0 && sim_erases - e0 == 1 && sim_progs - p0 == 3 && (power_cycle(), memset(gsl_rec, 0, sizeof gsl_rec), gsl_load(), !memcmp(gsl_rec, keep, sizeof keep)) && settings_load(got, sizeof got) == 0 && !memcmp(got, set, sizeof got));
+    check("a settings save and a settings load of another length (the old formats) leave the slots alone", settings_save(set2, sizeof set2) == 0 && settings_load(got, 39) != 0 && (power_cycle(), memset(gsl_rec, 0, sizeof gsl_rec), gsl_load(), !memcmp(gsl_rec, keep, sizeof keep)));
+    memset(gsl_rec, 0, sizeof gsl_rec);
+    settings_load(got, sizeof got);             /* (as the boot does: the settings' image is the flash's) */
+    snprintf(what, sizeof what, "id 0x%06X: every slot erased: no record is written (the sector's erased bytes say so), the settings stay", id);
+    check(what, gsl_save() == 0 && (power_cycle(), gsl_rec[0] = 9, gsl_load(), !gsl_rec[0]) && settings_load(got, sizeof got) == 0 && !memcmp(got, set2, sizeof got));
+    memcpy(gsl_rec, keep, sizeof keep);
+    gsl_save();
+    sim_mem[GSL_AT + 12 + 3] ^= 0x04;           /* (a bit of the record flipped: its crc says no) */
+    power_cycle();
+    gsl_load();
+    check("a damaged record (its crc fails) loads as all empty, the settings are not touched", !gsl_rec[0] && settings_load(got, sizeof got) == 0 && !memcmp(got, set2, sizeof got));
+}
+
 int main(void)
 {
     check("FL_JEDEC_OK: 0x856014 (Puya P25Q80) and 0xB36014 (UC25HQ80) yes; 0, 0xFFFFFF, 0x856015, 0xB36013, 0x146014, 0xEF4014 (Winbond) no",
@@ -127,5 +165,11 @@ int main(void)
     chip(0xFFFFFFu, 0);
     chip(0xEF4014u, 0);
     skip_blank();
+    gen_slots(0x856014u);
+    gen_slots(0xB36014u);
+    sim_id = 0xEF4014u;
+    memset(sim_mem, 0xFF, sizeof sim_mem);
+    power_cycle();
+    check("an unknown chip: a generative save is refused (-1), nothing written", gsl_save() == -1 && erased());
     return bad ? 1 : 0;
 }

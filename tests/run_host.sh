@@ -47,6 +47,9 @@ python3 tests/gen_test.py build/host/grimm
 # GR!MM V3.0: GENERATE saved with the project (autosave, slots, NEW, older saves, undo; tests/gensave_test.py) and FX LOCK (FX + OCT-; tests/fxlock_test.py)
 python3 tests/gensave_test.py build/host/grimm
 python3 tests/fxlock_test.py build/host/grimm
+# GR!MM V3.0: SAVE's GENERATE page (the four generative slots in the settings' sector: save while generating, load, erase, power-cycle) and a project slot saved by hand that waits for silence
+# (the header says so; tests/genslots_test.py)
+python3 tests/genslots_test.py build/host/grimm
 # GR!MM V2: VELOCITY, PHASE's LINE 2 and envelopes, GLIDE (tests/play_test.py)
 python3 tests/play_test.py build/host/grimm
 # GR!MM V2: the gain staging: no clip at any MASTER, SPACE and DELAY under their knee (tests/level_test.py)

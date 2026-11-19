@@ -252,25 +252,33 @@ static void own_uk(const uint8_t *tq, const uint8_t *fq, uint32_t t)   /* (tq, f
 /* (V3.0) a track's GENERATE (on, MODE, OCTAVE, RANGE) as one byte, in the bit 7 of eight bytes of its FM patch (the FINE, LEVEL, ATTACK and DECAY of operators 1 and 2: their values stop at 99, the
  * bit is never part of one; the other bits of the byte are the value's). The byte: on (bit 0) | MODE 0 .. 2 (bits 1-2) | OCTAVE + 3, 0 .. 6 (bits 3-5) | RANGE - 1, 0 .. 2 (bits 6-7), XOR 0x58 (OCTAVE 0,
  * RANGE 2: the defaults), so a save from before it, with 0 there, loads as all off, DRIFT, OCTAVE 0, RANGE 2. Written after pk_fm in a project and a slot only (a sound's patch stays as it was); the
- * readers mask the bit (uk_fm). The records keep their sizes, the versions their numbers; slots, undo and the editor's slots and backups carry it with the patch. A project from before the FM patches
- * has none to read: the defaults */
+ * readers mask the bit (uk_fm). The records keep their sizes, the versions their numbers; undo and the editor's project object carry it with the patch. Slots A..D do NOT carry it (they did in V3.0-d97f1:
+ * written 0 now, ignored on recall; SAVE's GENERATE page keeps GENERATE apart: gs_save). A project from before the FM patches has none to read: the defaults */
 #define GEN_CODE0 0x58u
 static const uint8_t GX_POS[8] = {3, 4, 5, 6, 8, 9, 10, 11};
+static uint32_t gen_code(uint32_t t)            /* track t's GENERATE as one byte: on | MODE << 1 | (OCTAVE + 3) << 3 | (RANGE - 1) << 6 (the generative slots keep it as it is) */
+{
+    return (gen_on >> t & 1u) | (uint32_t)clamp(gen_md[t], 0, 2) << 1 | (uint32_t)(clamp(gen_oc[t], -3, 3) + 3) << 3 | (uint32_t)(clamp(gen_rg[t], 1, 3) - 1) << 6;
+}
+static void gen_set(uint32_t t, uint32_t c)     /* .. and back: a value past its range (a broken save) is the default */
+{
+    uint32_t md = c >> 1 & 3u, oc = c >> 3 & 7u, rg = c >> 6 & 3u;
+    gen_md[t] = (uint8_t)(md > 2u ? 0u : md);
+    gen_oc[t] = (int8_t)(oc > 6u ? 0 : (int32_t)oc - 3);
+    gen_rg[t] = (uint8_t)(rg > 2u ? 2u : rg + 1u);
+    gen_on = (gen_on & ~(1u << t)) | (c & 1u) << t;             /* (on last: a track loaded with GENERATE on starts as if switched on by hand: gen.c's tick sees the bit) */
+}
 static void gen_pk(uint8_t *fq, uint32_t t)
 {
-    uint32_t g = ((gen_on >> t & 1u) | (uint32_t)clamp(gen_md[t], 0, 2) << 1 | (uint32_t)(clamp(gen_oc[t], -3, 3) + 3) << 3 | (uint32_t)(clamp(gen_rg[t], 1, 3) - 1) << 6) ^ GEN_CODE0, i;
+    uint32_t g = gen_code(t) ^ GEN_CODE0, i;
     for (i = 0; i < 8u; i++) fq[GX_POS[i]] = (uint8_t)((fq[GX_POS[i]] & 127u) | (g >> i & 1u) << 7);
 }
 static void gen_uk(const uint8_t *fq, uint32_t t)   /* (fq 0: none saved) */
 {
-    uint32_t g = 0, i, c, md, oc, rg;
+    uint32_t g = 0, i;
     if (fq && (fq[0] & 0x80u))
         for (i = 0; i < 8u; i++) g |= (uint32_t)(fq[GX_POS[i]] >> 7 & 1u) << i;
-    c = g ^ GEN_CODE0, md = c >> 1 & 3u, oc = c >> 3 & 7u, rg = c >> 6 & 3u;
-    gen_md[t] = (uint8_t)(md > 2u ? 0u : md);                   /* (a value past its range, from a broken save: the default) */
-    gen_oc[t] = (int8_t)(oc > 6u ? 0 : (int32_t)oc - 3);
-    gen_rg[t] = (uint8_t)(rg > 2u ? 2u : rg + 1u);
-    gen_on = (gen_on & ~(1u << t)) | (c & 1u) << t;             /* (on last: a track loaded with GENERATE on starts as if switched on by hand: gen.c's tick sees the bit) */
+    gen_set(t, g ^ GEN_CODE0);
 }
 
 /* ---- the sounds */
@@ -717,7 +725,6 @@ static void pk_slot(uint8_t *q)                 /* the four tracks, their sequen
     for (t = 0; t < NT; t++) q = pk_lock(q, t);
     for (t = 0; t < NT; t++) pk_fm(q + t * FM_PK, t);   /* (its FM patches: SLOT_PK on) */
     for (t = 0; t < NT; t++) own_pk(s0 + 4 + t * TRK_PK, q + t * FM_PK, t);   /* (V3.0: the tracks' own SCALEs) */
-    for (t = 0; t < NT; t++) gen_pk(q + t * FM_PK, t);   /* (V3.0: GENERATE) */
 }
 static void uk_slot(const uint8_t *q, int isr)
 {
@@ -729,7 +736,6 @@ static void uk_slot(const uint8_t *q, int isr)
     for (t = 0; t < NT; t++) q = uk_lock(q, t, LOCK_PK);
     for (t = 0; t < NT; t++) uk_fm(q + t * FM_PK, t);
     for (t = 0; t < NT; t++) own_uk(s0 + 4 + t * TRK_PK, q + t * FM_PK, t);   /* (V3.0: the tracks' own SCALEs; a slot made before: none) */
-    for (t = 0; t < NT; t++) gen_uk(q + t * FM_PK, t);   /* (V3.0: GENERATE; a slot made before: all off, the defaults) */
 }
 
 /* ---- the objects: WORK and SLOTS, each in a pair of sectors, the newer copy good */

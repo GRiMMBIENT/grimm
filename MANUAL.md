@@ -313,11 +313,21 @@ Every track has its own 64-step pattern. All four play together on one tempo.
 
 ### Slots A–D
 
-A slot holds the four tracks' sounds, sequences and mix, and each track's GENERATE settings (on or off, MODE, OCTAVE, RANGE). Tempo and effects are shared.
+A slot holds the four tracks' sounds, sequences and mix. Tempo and effects are shared, and so is GENERATE: a slot does not keep it (see [the GENERATE page](#generate-slots-save--generate-page)): recalling a slot leaves every track's GENERATE as it is.
 
 - **Hold SAVE + C4, D4, E4 or F4:** save into A, B, C or D. If the slot is already used, press the key again within 3 seconds to overwrite.
-- **Hold SAVE + F3, G3, A3 or B3:** recall A, B, C or D. While playing, it switches on the next bar. Keys light up for slots that are in use. A recalled slot brings back each track's GENERATE as it was saved: a track that was generating generates again, one that was not stops. A slot saved with an older firmware has no GENERATE settings in it: recalling it switches GENERATE off on every track.
+- **Hold SAVE + F3, G3, A3 or B3:** recall A, B, C or D. While playing, it switches on the next bar. Keys light up for slots that are in use. Recalling a slot (this, PROJECTS' LOAD, a song step) leaves GENERATE as it is.
 - **SAVE → PROJECTS page:** SLOT (A–D) and ACTION (LOAD, SAVE, ERASE, NEW), confirmed with **OCT+**. NEW gives you empty tracks and patterns, and also puts the mixer back to its defaults and switches GENERATE off on every track (DRIFT, OCTAVE 0, RANGE 2 OCT).
+- **A slot saved while the sequencer plays or a track generates** is in the FM-1 at once (recalling it works) but cannot be written to the flash until the sequencer stops and every voice has fallen silent. The header says so (`A: SAVES WHEN SILENT`, `A: SAVES ON STOP`) and keeps saying `SAVING WHEN SILENT` or `SAVING ON STOP` until the flash has it; switching slots meanwhile loses nothing. A track that generates all the time (STORM, a drone) keeps it waiting: switch GENERATE off, or stop the sequencer, to let it be written. Until it is written, a power-off loses it.
+
+### GENERATE slots: SAVE → GENERATE page
+
+SAVE's third page (after SOUNDS and PROJECTS: tap SAVE three times) keeps **four generative slots, A–D**. Each holds the four tracks' GENERATE and nothing else: which tracks generate, and each track's MODE, OCTAVE and RANGE. It is laid out and used like PROJECTS: **KNOB 1** SLOT (A–D), **KNOB 4** ACTION (LOAD, SAVE, ERASE), **OCT+** confirms, **OCT−** backs out. The slots show which tracks each switches on (`T1 T3`, `ALL OFF`) or `EMPTY`.
+
+- **SAVE** writes at once, also while tracks generate and the sequencer plays: no waiting for silence. The sound dips for about 50 ms (it fades out and back in around the flash write, as every save does while something sounds). A used slot asks again first, like PROJECTS: `AGAIN: OVERWRITE GEN A`, press OCT+ again within 3 seconds. The header says `GEN A SAVED`.
+- **LOAD** applies at once: a track the slot switches on starts generating as if you had switched it on; a track it switches off stops, and its own pattern is heard again. `GEN B LOADED`. An empty slot says `GEN C EMPTY` and changes nothing.
+- **ERASE** empties the slot (`GEN A ERASED`).
+- The slots are kept with the settings (they survive power-off and firmware updates; they are not part of the editor's backups). They are separate from the project slots A–D: recalling a project slot never touches GENERATE, and loading a generative slot never touches the project.
 
 ### Your own sounds
 
@@ -421,7 +431,7 @@ A track can play by itself: random notes of the **SCALE** (with chord mode on: r
 - It plays the track's own sound through its own voices, like your keys: it never takes another track's voices (a full track skips a note). Mute and solo (GLO) work on it as usual.
 - **Two or more tracks generating:** they share the six voices fairly. Each generating track gets an equal share of the voices the other tracks' keys, sequence and arp leave free (with all four generating: 2, 2, 1 and 1 voices for T1–T4), and a new note replaces that track's own oldest note (its fading tail) instead of cutting another track's. With chord mode on, a track plays as many of the chord's notes as its share holds, the root first. Keys, the sequencer and the arp keep the usual voice rules.
 - **On a SAMPLE track** its notes can be much longer: from the mode's shortest up to the whole sample loop (the SOUND page's LENGTH), so you hear a sample play out instead of only its start. Other sources keep the mode's note lengths.
-- **Saved with the project:** each track's GENERATE (on or off, MODE, OCTAVE, RANGE) is kept by the autosave, in slots A–D and in the editor's backups, with the rest of the project, so GENERATE is as you left it at the next power-on: a track that was generating starts generating by itself when the FM-1 starts (on the tempo, as if you had switched it on). NEW, and projects and slots saved before this, give all off, every track DRIFT, OCTAVE 0, RANGE 2 OCT. EDIT + OCT− undoes it with the other project settings.
+- **Saved with the project:** each track's GENERATE (on or off, MODE, OCTAVE, RANGE) is kept by the autosave with the rest of the project, so at the next power-on GENERATE is as you left it: a track that was generating starts generating by itself when the FM-1 starts (on the tempo, as if you had switched it on). NEW, and projects saved before this, give all off, every track DRIFT, OCTAVE 0, RANGE 2 OCT. EDIT + OCT− undoes it with the other project settings. The autosave waits for every voice to fall silent, so with a track that generates all the time it may not happen: to keep a setup that is always sounding, save it into a generative slot (SAVE → GENERATE), which writes at once. Slots A–D do not keep it.
 - **FX LOCK** (above): hold FX + OCT− and the black keys, the white keys and FREEZE work without holding FX.
 
 ---
@@ -481,6 +491,7 @@ Turn **PRESETS** to step through them by category, then your own.
 | Hold | + | Does |
 |---|---|---|
 | EDIT | OCT− / OCT+ | Undo / redo |
+| SAVE (tap, three times) | OCT+ / OCT− | The GENERATE page (the third of SAVE's pages): SLOT, ACTION (LOAD, SAVE, ERASE), OCT+ confirms, OCT− backs out |
 | FX | OCT− | FX LOCK: the FX layer stays open without holding FX (the FX light blinks slowly; the keys play no notes); HOME unlocks and opens HOME |
 | FX | white keys F3–F4 | Performance tricks (FREEZE … STUTTER) |
 | FX | black key F#3 / G#3 / A#3 / C#4, tapped | GENERATE on/off for T1 / T2 / T3 / T4 (on letting go) |

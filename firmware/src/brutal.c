@@ -198,7 +198,7 @@ static void br_tag(char *lab, char *val)        /* the tag: TRACK 03, BPM 120, V
 {
     switch (page) {
     case PG_HOME: case PG_LEVELS: case PG_TAPE: case PG_GRAIN: case PG_DELAY: case PG_SPACE: case PG_MASTER: case PG_DRIVE: case PG_PERFORM: case PG_SONG:
-    case PG_PROJECTS:
+    case PG_PROJECTS: case PG_GENSAVE:
         put_s(lab, "BPM"), tempo_text(val, "");
         if (ck_ext) put_s(val, "EXT");
         return;

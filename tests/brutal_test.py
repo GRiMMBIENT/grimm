@@ -301,7 +301,7 @@ check(f"THEME switched with each of the {N} pages shown (EYE to BRUTAL, back to 
 # ================================================= the pictures: every page BRUTAL's own (stage by stage), the live values
 psrc = Path("firmware/src/brutalp.c").read_text(encoding="utf-8")
 PGN = [n.lower() for n in re.findall(r"PG_(\w+)", re.search(r"enum \{ (PG_SOUND.*?)NPAGE \}", Path("firmware/src/grimm.c").read_text(encoding="utf-8"), re.S).group(1))]
-NATIVE = {"home", "source", "perform", "mix1", "mix2", "levels", "sounds", "projects", "pattern", "song", "sys3",
+NATIVE = {"home", "source", "perform", "mix1", "mix2", "levels", "sounds", "projects", "gensave", "pattern", "song", "sys3",
           "env", "lfo", "pdline", "pdenv", "tape", "grain", "delay", "space", "master", "drive", "sound",
           "fmalgo", "fmop", "scale", "chord", "arp", "system", "sys2"}      # (stages 2a, 2b, 2c)
 in_src = {n.lower() for n in re.findall(r"case PG_(\w+):", psrc[psrc.index("static int br_native"):psrc.index("static void br_pic")])}
