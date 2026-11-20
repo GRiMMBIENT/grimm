@@ -7,7 +7,7 @@ Host mode. All four tracks at 64 steps, FORWARD, started together:
     the pages and the knobs of the other tracks touched now and then. Every second the four positions are the same, they reach step 64 each time and wrap only there (counted), the counters say: no jump, no early wrap,
     no length change
   - 20 cycles of PLAY (40 s) and STOP (8 s): the autosave, the settings' save and a GENERATE slot's save (the GENERATE page) between them; each play starts at step 1 and wraps at 64, nothing else
-  - a slot recalled while playing (at the next bar): one counted jump (reason: slot recall), from the step it was at, and only that; PLAY / STOP and a MIDI START are not jumps; the counters start over (the CPU command's clear)
+  - a slot recalled while playing (at the next bar; V3.0: every track keeps its place): no jump counted, mid-pattern or not (tests/songpass_test.py: a slot with fewer STEPS counts the wrap into it); PLAY / STOP and a MIDI START are not jumps
     python3 tests/seqjump_test.py [build/host/grimm]"""
 import os
 import re
@@ -124,16 +124,16 @@ check("20 cycles of PLAY (40 s) and STOP (8 s) with the autosave, the settings' 
 mid = [pr[10000 + 48000 * c + 39000] for c in range(20)]
 check("each play, 39 s in, the four tracks at the same step, the one the tempo says (a pattern of 64 steps: step 33 after 40 s less the start)", all(len(set(p["pos"])) == 1 for p in mid), [p["pos"] for p in mid if len(set(p["pos"])) > 1][:3])
 
-# ---- 3. a slot recalled while playing: one counted jump, its reason, the step it came from; PLAY, STOP, MIDI START are not jumps
+# ---- 3. a slot recalled while playing: no jump (every track keeps its place); PLAY, STOP, MIDI START are not jumps
 ev = steps64() + [(3000, "btn 9"), (3050, "btn 9"), (3200, "enc 2 -9"), (3250, "enc 5 -9"), (3300, "enc 5 1"), (3500, "btn 1"), (3550, "btn 0"), (3800, "btn 8")]    # slot A saved (64 steps each)
 ev += [(5000, "btn 12")]
 ev += [(20000, "down 9"), (20040, "keys 0x1"), (20080, "keys 0"), (20120, "up 9"), (26000, "probe"), (31000, "down 9"), (31040, "keys 0x1"), (31080, "keys 0"), (31120, "up 9"), (40000, "probe"),
        (41000, "btn 12"), (42000, "btn 12"), (60000, "probe")]
 pr, out = run("recall", ev, 61000)
 p1, p2, p3 = pr[26000], pr[40000], pr[60000]
-check("a slot recalled while playing exactly where the pattern wraps (step 1 at the bar): no jump counted (the tracks stay on step 1)", p1["jumps"] == 0, (p1["jumps"], p1["why"]))
-check("recalled mid-pattern (the next bar, step 33): one counted jump a track (4), reason 2 (slot recall), the step it left (33); PLAY, STOP, PLAY after it: not jumps",
-      p2["jumps"] == 4 and p2["why"] == 2 and p2["frm"] == 33 and p3["jumps"] == 4 and p3["early"] == 0, (p2["jumps"], p2["why"], p2["trk"], p2["frm"], p3["jumps"], p3["early"]))
+check("a slot recalled while playing exactly where the pattern wraps (step 1 at the bar): no jump counted", p1["jumps"] == 0, (p1["jumps"], p1["why"]))
+check("recalled mid-pattern (the next bar, step 33): no jump counted, the tracks go on from there (the slot has the same STEPS); PLAY, STOP, PLAY after it: not jumps either",
+      p2["jumps"] == 0 and p3["jumps"] == 0 and p3["early"] == 0 and p2["pos"] == p2["pos"][:1] * 4, (p2["jumps"], p2["why"], p2["trk"], p2["frm"], p3["jumps"], p3["early"], p2["pos"]))
 
 # ---- 4a. PLAY MODE or DIVISION changed under a playing track: counted (a knob on the PATTERN page, or anything else writing them)
 PAT = [n.lower() for n in re.findall(r"PG_(\w+)", re.search(r"enum \{ (PG_SOUND.*?)NPAGE \}", Path("firmware/src/grimm.c").read_text(encoding="utf-8"), re.S).group(1))].index("pattern")

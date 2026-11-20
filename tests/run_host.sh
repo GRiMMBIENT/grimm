@@ -52,6 +52,8 @@ python3 tests/fxlock_test.py build/host/grimm
 python3 tests/genslots_test.py build/host/grimm
 # GR!MM V3.0: a track's step position goes back only by its own wrap (the health counters, 20 minutes of simulated time with the clocks, the saves, GENERATE; tests/seqjump_test.py)
 python3 tests/seqjump_test.py build/host/grimm
+# GR!MM V3.0: song mode never restarts a track (a pass's end, a step's REPEATS; a slot coming in keeps every track's place): a user's project, SONG and SONG LOOP, mixed DIVISIONs and modes (tests/songpass_test.py)
+python3 tests/songpass_test.py build/host/grimm
 # GR!MM V2: VELOCITY, PHASE's LINE 2 and envelopes, GLIDE (tests/play_test.py)
 python3 tests/play_test.py build/host/grimm
 # GR!MM V2: the gain staging: no clip at any MASTER, SPACE and DELAY under their knee (tests/level_test.py)

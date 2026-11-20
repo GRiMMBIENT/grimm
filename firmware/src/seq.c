@@ -64,8 +64,8 @@ static void gen_tick(uint32_t t);               /* (gen.c: a tick of track t, fr
 
 /* (V3.0) health: a track's step position put back other than by its own wrap at its length (CPU command: tools/fm1_cpu.py --health). Each such jump is counted with its reason, the track (1 .. 4),
  * the step it jumped from (1 ..) and fm1_ms; a wrap before the length the track had when it started (FWD, BWD) is counted apart (SJ_EARLY); so is a change of a playing track's STEPS (sj_lc: track,
- * from, to). The reasons: SJ_START PLAY or a MIDI START while it plays, SJ_RECALL a slot recalled at the bar, SJ_SONG the song's next step, SJ_SONGPASS the same step again (a pass's end), SJ_SONGREC
- * song record's switch, SJ_CLAMP STEPS made shorter than the position (seq_track_tick), SJ_EARLY. The audio ISR writes them, the main loop reads (a word each).
+ * from, to). The reasons: SJ_START PLAY or a MIDI START while it plays, SJ_RECALL a slot recalled at the bar, SJ_SONG the song's next step, SJ_SONGPASS the same step again (a pass's end: none from
+ * V3.0 on, a pass's end puts no track back), SJ_SONGREC song record's switch (a slot coming in keeps every track's place: only a place past the new slot's STEPS is counted, wrapped into them), SJ_CLAMP STEPS made shorter than the position (seq_track_tick), SJ_EARLY. The audio ISR writes them, the main loop reads (a word each).
  * The transport too, since a stop and a start look like a jump back to step 1 when nobody pressed them: how many starts and stops (seq_start, seq_stop of a running sequencer), the last one's time and kind
  * (1 PLAY, 2 STOP, 3 a MIDI START (or PLAY on a clock), 4 a MIDI STOP, 5 a song played out, 6 a MIDI START while it played) and how many times the PLAY button was pressed (sj_edges, the main loop) */
 enum { SJ_NONE, SJ_START, SJ_RECALL, SJ_SONG, SJ_SONGPASS, SJ_SONGREC, SJ_CLAMP, SJ_EARLY };
@@ -239,8 +239,27 @@ static void seq_rewind(void)                    /* audio: all four from their fi
     }
     sj_reason = 0;
 }
-static void seq_jump(uint32_t s)                /* audio: slot s in now (a slot recalled, the song's next), all four from
-                                                 * their first step, the notes of before released first */
+static void seq_place(void)                     /* audio: a slot came in while playing: no track restarts, each keeps its place (its step and
+                                                 * how far into it), wrapped into its new length if that is shorter (V3.0) */
+{
+    uint32_t t;
+    for (t = 0; t < NT; t++) {
+        seq_trk_t *S = &seq[t];
+        int32_t n = seq_steps(S);
+        if (S->pos >= n) {                      /* (its place is past the new length: wrapped into it, counted) */
+            sj_note(t, sj_reason ? sj_reason : SJ_START, S->pos);
+            S->pos %= n;
+        }
+        if ((uint32_t)S->t >= (uint32_t)SEQ_DIV_T[clamp(S->div, 0, 7)]) S->t = 0;   /* (a shorter step than the one it was in) */
+        S->r_left = 0;
+        sj_set[t] = sj_len[t] = n;              /* (the new slot's lengths, modes and divisions are the baselines now) */
+        sj_md[t] = clamp(S->mode, 0, SEQ_NMODE - 1), sj_dv[t] = clamp(S->div, 0, 7);
+    }
+    sj_reason = 0;
+}
+static void seq_jump(uint32_t s, int keep)      /* audio: slot s in now (a slot recalled, the song's next, the song's first); keep: while it
+                                                 * plays, every track on from where it is (seq_place); else all four from their first step.
+                                                 * The notes of before released first */
 {
     uint32_t t, i;
     for (t = 0; t < NT; t++)
@@ -250,7 +269,8 @@ static void seq_jump(uint32_t s)                /* audio: slot s in now (a slot 
                 seq[t].off_left[i] = 0;
             }
     if (slot_used(s)) slot_apply_isr(s);
-    seq_rewind();
+    if (keep) seq_place();
+    else seq_rewind();
 }
 
 #include "song.c"                               /* song mode: the chain of slots, played and recorded */
@@ -296,7 +316,7 @@ static int seq_tick(void)                       /* audio: a tick while playing (
         uint32_t s = (uint32_t)seq_recall;
         seq_recall = -1;
         sj_reason = SJ_RECALL;
-        seq_jump(s);
+        seq_jump(s, 1);                         /* (V3.0: no track restarts) */
     }
     seq_ticks++;
     for (t = 0; t < NT; t++) {

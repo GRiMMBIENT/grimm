@@ -356,6 +356,8 @@ A saved sound is called by its category and number (`PAD 03`), or by the name yo
 - **MODE OFF:** PLAY loops the current slot (normal).
 - **MODE SONG:** PLAY runs the chain once, then stops.
 - **MODE SONG LOOP:** the chain repeats.
+- **A pass and REPEATS:** a pass is as long as the slot's longest pattern (its STEPS times its DIVISION). The song only counts passes, to know when the next chain step is due; it never restarts a track. **Every track runs free**: its position goes back to step 1 only by its own wrap at its own length (or when you press PLAY, or a MIDI START arrives). Tracks with different DIVISIONS or lengths (T1 at 1/16 and T3 at 1/8T, 64 steps each, say) each repeat on their own, through a pass's end and a step's REPEATS alike.
+- **At the next chain step** (and when you recall a slot while playing) the new slot's patterns come in at the bar and each track keeps its place, wrapped into its new length if that is shorter: nothing starts over. A step in the middle of a pattern carries on in the new slot's pattern at the same step. Only PLAY starts the first chain step from step 1.
 - While a song mode is on, the header shows `SONG` on every page.
 - **Record a song:** on the SONG page press **REC**, then **PLAY**, and switch slots with hold SAVE + F3–B3. The order you play is written into the chain. STOP ends it.
 

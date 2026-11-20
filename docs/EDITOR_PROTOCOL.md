@@ -298,7 +298,7 @@ voltage); the faults; the uptime in ms. Then (V3.0, the flash driver) 3 more: th
 power-on, the RAM kept over a restart); the longest of them in microseconds; and how often a command was stuck past the extended limit,
 the chip reset (66h, 99h) and the FM-1 restarted by itself. A reply is 44 health values long (28 in V3.0-d9419 and before, 25 before the flash driver): a tool that reads fewer ignores
 the last ones. Then (V3.0, the sequencer's step positions) 13 more, then the ghosts: how many times a track's step position was put back other than by its own wrap at its length (a jump: PLAY or a
-MIDI START while it played, a slot recalled at the bar, a song's next step or the same step again, song record's switch, STEPS made shorter than the position), the wraps before the length the
+MIDI START while it played, a slot recalled at the bar with the track's place past the new STEPS, a song's next step the same, song record's switch the same, STEPS made shorter than the position; V3.0-dc6b9 and before also a song pass's end, reason 4: from this version on a pass's end and a step's REPEATS restart nothing, so 4 never comes), the wraps before the length the
 track had when it started (FWD, BWD), the last jump's reason (1 PLAY / MIDI START while it played, 2 slot recall, 3 the song's next step, 4 a song pass's end, 5 song record's switch, 6 STEPS made
 shorter than the position, 7 a wrap before the length), its track (1 .. 4), the step it jumped from (1 ..) and its time (ms since power-on); how many times a playing track's STEPS changed, the
 last (track << 16 | from << 8 | to); the sequencer's starts and stops, the last one's time (ms) and kind (1 PLAY, 2 STOP, 3 a MIDI START or PLAY on a clock, 4 a MIDI STOP, 5 a song played out, 6 a MIDI

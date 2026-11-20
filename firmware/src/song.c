@@ -1,8 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 GR!MM */
 /* GR!MM's song mode (GLO: the SONG page; seq.c includes this file): a chain of up to SONG_N steps, each a slot (A..D)
- * played REPEATS passes, or END (the chain stops there). A pass: one run of the slot's longest pattern (its STEPS times
- * its DIVISION's ticks), every track from its first step again at each pass, so all of them stay in time.
+ * played REPEATS passes, or END (the chain stops there). A pass: the length of the slot's longest pattern (its STEPS times
+ * its DIVISION's ticks); the song only counts them, to know when the next step is due. V3.0: every track runs free,
+ * always: its position goes back to its first step only by its own wrap at its own length (or PLAY, a MIDI START). A
+ * pass's end and a step's REPEATS restart nothing; the next step's slot (as a slot recalled at the bar) brings its
+ * patterns in with every track keeping its place, wrapped into its new length (seq_place); only PLAY starts the first
+ * step's tracks from step 1.
  *   MODE OFF: PLAY plays the slot in use (as before); SONG: PLAY runs the chain from its first step once, then stops;
  *   SONG LOOP: round and round. The next step comes in exactly at the end of a pass (seq_jump, as a slot recalled).
  *   song record (REC on the SONG page; PLAY, or playing already): the slot in use is the chain's first step; a slot
@@ -48,12 +52,13 @@ static int32_t song_cur(void)                   /* main loop: the step SONG show
 {
     return song_rec == 2u ? (int32_t)song_ri : song_at >= 0 ? song_at : clamp(song_sect, 0, SONG_N - 1);
 }
-static void song_go(uint32_t i)                 /* audio: the chain's step i in, from the start of a pass */
+static void song_go(uint32_t i, int keep)       /* audio: the chain's step i in; keep: the tracks on from their places (the song's next step), else from
+                                                 * their first step (PLAY) */
 {
     song_at = (int32_t)i;
     song_left = (uint32_t)clamp(song_rep[i], 1, 16);
     sj_reason = SJ_SONG;
-    seq_jump((uint32_t)song_pat[i]);
+    seq_jump((uint32_t)song_pat[i], keep);
 }
 static void song_rec_begin(uint32_t slot)       /* audio: song record starts: the slot in use, the chain's first step */
 {
@@ -73,7 +78,7 @@ static void song_start(uint32_t slot)           /* audio (PLAY): song record arm
 {
     song_at = -1, song_t = 0;
     if (song_rec == 1u) song_rec_begin(slot);
-    else if (song_mode != SM_OFF && song_length()) song_go(0);
+    else if (song_mode != SM_OFF && song_length()) song_go(0, 0);
     song_len = song_pass();
 }
 static int song_tick(void)                      /* audio, a tick while playing: a pass ends: the song's next step (or
@@ -97,16 +102,9 @@ static int song_tick(void)                      /* audio, a tick while playing: 
             if (song_ri + 1u < SONG_N) song_pat[++song_ri] = (int32_t)s;
             else song_rec = 0;                  /* (the chain full: recording ends) */
             sj_reason = SJ_SONGREC;
-            seq_jump(s);
-        } else {
-            sj_reason = SJ_SONGPASS;
-            seq_rewind();
-        }
-    } else if (--song_left) {                   /* the same step again */
-        sj_reason = SJ_SONGPASS;
-        seq_rewind();
-    }
-    else {
+            seq_jump(s, 1);
+        }                                       /* (else: a pass more; the tracks run on) */
+    } else if (!--song_left) {                  /* (the same step again: nothing to do, the tracks run on) */
         n = (uint32_t)song_at + 1u;
         if (n >= SONG_N || song_pat[n] < 0 || song_pat[n] >= SONG_END) {   /* the END */
             if (song_mode != SM_LOOP) {
@@ -117,7 +115,7 @@ static int song_tick(void)                      /* audio, a tick while playing: 
             }
             n = 0;
         }
-        song_go(n);
+        song_go(n, 1);
     }
     song_len = song_pass();
     return 0;
