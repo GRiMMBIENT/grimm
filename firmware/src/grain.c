@@ -10,7 +10,7 @@
  *   at half the rate (22.05 kHz, as DELAY and SPACE): the GRAIN bus (every other sample, 1 2 1) -> the ring (1.25 s) ->
  *   up to GE_NG grains read from it, each at its own place behind the newest sample and its own pan -> back to
  *   44.1 kHz, at MIX, into out and into the REV bus (the cloud falls into SPACE).
- *   FREEZE: the ring stops recording; the grains go on from what it holds.
+ *   FREEZE: the ring stops recording; the grains go on from what it holds. Let go (V3.0): the cloud fades out over 0.8 s, the ring still held, then it is empty again.
  *   Nothing runs at MIX 0, or while the ring holds only silence (nothing sent for 1.25 s, nothing frozen).
  *   SIZE      a grain's length: 10 ms x 2^(SIZE / 24), 10 .. 390 ms
  *   DENSITY   grains a second: 2^(DENSITY x 10 / 192), 1 .. 98 (as many as GE_NG let sound)
@@ -23,6 +23,7 @@
                                                  * the FX layer's history, perform.c) */
 #define GE_NC 128u                              /* a block at half the rate: app_audio's 256 frames */
 #define GE_NG 8u                                /* grains at once */
+#define GE_FADE (138u * GE_NC)                  /* (V3.0) FREEZE let go: the cloud fades out over this many half-rate samples: 0.80 s */
 
 /* sin^2(pi i / 256), Q15: the grain window */
 static const int16_t GR_HANN[257] = {
@@ -59,6 +60,9 @@ static struct {
     ge_grain_t g[GE_NG];
     uint32_t on;                                /* bit k: grain k sounds */
     uint32_t w, quiet;                          /* the write index; silent samples written in a row */
+    uint32_t fz, fade, held;                    /* FREEZE as the last block saw it; the fade-out's samples left (FREEZE let go: 0 = none); the ring held (frozen, or fading) */
+    int32_t cut;                                /* the cloud's gain below full, Q15, at the last block's end (0: full) */
+    uint32_t emp;                               /* after a fade: 1 + the samples recorded since (the ring's older part is the frozen cloud, not heard again); 0: the whole ring counts */
     int32_t cd;                                 /* half-rate samples to the next grain */
     int32_t x, ml, mr;                          /* the input's last sample; the last wet out, left / right */
     int32_t l[GE_NC], r[GE_NC];                 /* the block's cloud at half the rate */
@@ -105,8 +109,13 @@ static void ge_spawn(uint32_t off, uint32_t w0, uint32_t iv, int32_t sc)
     /* where: len + 1 .. the whole ring behind the newest sample (as the ring records, the grain stays as far behind; a
      * frozen one never reaches the newest sample, nor a recording one the samples written over in this block) */
     span = GE_LEN - GE_NC - 2u - len;
+    if (ge.emp) {                               /* (a ring being filled after a fade: only what was recorded since is read) */
+        if (ge.emp < len + 4u)
+            return;
+        span = span < ge.emp - len - 3u ? span : ge.emp - len - 3u;
+    }
     d = len + 1u + gr_scale(gr_scale(span, (uint32_t)sc * 516u), gr_rnd() & 0xFFFFu);
-    w0 += ge_freeze ? 0u : off;
+    w0 += ge.held ? 0u : off;
     g->pos = w0 >= d ? w0 - d : w0 + GE_LEN - d;
     g->wph = 0;
     g->winc = 0xFFFFFFFFu / len;
@@ -149,17 +158,38 @@ static void ge_run(ge_grain_t *g, uint32_t k)
 static void grain_render(const int32_t *in, int32_t *out, int32_t *rev, uint32_t n)
 {
     uint32_t i, k, any = 0, w0 = ge.w, iv;
-    int32_t mix = ge_mix, sc = clamp(ge_scat, 0, 127), xp = ge.x, ml = ge.ml, mr = ge.mr;
-    if (n != 2u * GE_NC || mix <= 0)
-        return;                                 /* MIX 0: the ring waits as it is */
+    int32_t mix = ge_mix, sc = clamp(ge_scat, 0, 127), xp = ge.x, ml = ge.ml, mr = ge.mr, cut0 = ge.cut, cut1 = 0;
+    uint32_t frz = ge_freeze, ended = 0;
+    if (n != 2u * GE_NC)
+        return;
+    if (mix <= 0) {                             /* MIX 0: the ring waits as it is (a fade not begun) */
+        ge.fz = frz, ge.fade = 0, ge.cut = 0;
+        return;
+    }
     for (i = 0; i < 2u * GE_NC && !any; i++)
         any = in[i] != 0;
     if (!any && ge.quiet >= GE_LEN) {           /* nothing sent, the ring silent: nothing to do */
         ge.on = 0;
         ge.x = 0;
+        ge.fz = frz, ge.fade = 0, ge.cut = 0;
         return;
     }
-    if (!ge_freeze) {                           /* the bus into the ring (1 2 1 to half the rate) */
+    /* (V3.0) FREEZE let go: no hard stop. The ring stays held, as frozen (the grains go on from what it holds, their places fixed), and the cloud's gain falls to 0 over GE_FADE
+     * (0.80 s), square law: the first block already moves, the end is flat (no corner), and it falls by ear as a note's tail does, -12 dB at half, -24 dB at three quarters;
+     * what the cloud puts into SPACE falls with it and SPACE rings out by its own SIZE. Then the grains in flight end (at gain 0) and the ring records again. FREEZE again
+     * within the fade: the cloud comes back up within the block (gain ramped, never stepped) */
+    if (ge.fz && !frz) ge.fade = GE_FADE;
+    ge.fz = frz;
+    if (frz) ge.fade = 0;
+    ge.held = frz | (ge.fade != 0u);
+    if (ge.fade) {
+        uint32_t u;
+        ge.fade = ge.fade > GE_NC ? ge.fade - GE_NC : 0u;
+        u = ge.fade * 32768u / GE_FADE;
+        cut1 = 32768 - (int32_t)((u * u) >> 15);
+        ended = !ge.fade;
+    }
+    if (!ge.held) {                             /* the bus into the ring (1 2 1 to half the rate) */
         uint32_t w = w0, q = ge.quiet;
         for (i = 0; i < GE_NC; i++) {
             int32_t x = clamp((xp + 2 * in[2u * i] + in[2u * i + 1u]) >> 2, -32767, 32767);
@@ -170,6 +200,7 @@ static void grain_render(const int32_t *in, int32_t *out, int32_t *rev, uint32_t
         }
         ge.w = w;
         ge.quiet = q > GE_LEN ? GE_LEN : q;
+        if (ge.emp) ge.emp = ge.emp + GE_NC > GE_LEN ? 0u : ge.emp + GE_NC;
     }
     ge.x = xp;
 
@@ -191,9 +222,10 @@ static void grain_render(const int32_t *in, int32_t *out, int32_t *rev, uint32_t
 
     /* back to 44.1 kHz, between samples, at the return's level (MIX), into out and into the REV bus (as DELAY) */
     {
-        int32_t wg = mix * 258;
+        int32_t wg0 = (mix * 258 * (32768 - cut0)) >> 15, wg1 = (mix * 258 * (32768 - cut1)) >> 15;   /* (the return's level at the block's start, at its end: ramped between) */
         for (i = 0; i < GE_NC; i++) {
-            int32_t wl = clamp(ge.l[i], -65535, 65535), wr = clamp(ge.r[i], -65535, 65535), *o = out + 4u * i,
+            int32_t wg = wg0 + (((wg1 - wg0) * (int32_t)(i + 1u)) >> 7),   /* (GE_NC = 128) */
+                    wl = clamp(ge.l[i], -65535, 65535), wr = clamp(ge.r[i], -65535, 65535), *o = out + 4u * i,
                     a = mulq15((ml + wl) >> 1, wg),
                     b = mulq15((mr + wr) >> 1, wg), c = mulq15(wl, wg), d = mulq15(wr, wg);
             o[0] += a, o[1] += b, o[2] += c, o[3] += d;
@@ -203,5 +235,6 @@ static void grain_render(const int32_t *in, int32_t *out, int32_t *rev, uint32_t
             mr = wr;
         }
     }
-    ge.ml = ml, ge.mr = mr;
+    ge.ml = ml, ge.mr = mr, ge.cut = cut1;
+    if (ended) ge.on = 0, ge.emp = 1u;          /* (the fade is out: the grains in flight end at gain 0, the ring records again, and what it held is not read again) */
 }

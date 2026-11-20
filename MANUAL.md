@@ -354,6 +354,7 @@ A saved sound is called by its category and number (`PAD 03`), or by the name yo
 | SECTION (chain step) | PATTERN (A–D / END) | REPEATS (1–16) | MODE |
 
 - **MODE OFF:** PLAY loops the current slot (normal).
+- **MODE OFF while a song plays:** the slot plays on and the chain waits where it was (the step, its passes left, how far into the pass). **MODE back to SONG or SONG LOOP** while it still plays: the chain carries on from there, the same step with the same passes left, and moves on at the next pass end; the time spent in OFF is not counted. If you recalled another slot meanwhile, the chain resumes at its step anyway. If you stopped (STOP) meanwhile, the chain is gone: PLAY with MODE on starts it from step 1.
 - **MODE SONG:** PLAY runs the chain once, then stops.
 - **MODE SONG LOOP:** the chain repeats.
 - **A pass and REPEATS:** a pass is as long as the slot's longest pattern (its STEPS times its DIVISION). The song only counts passes, to know when the next chain step is due; it never restarts a track. **Every track runs free**: its position goes back to step 1 only by its own wrap at its own length (or when you press PLAY, or a MIDI START arrives). Tracks with different DIVISIONS or lengths (T1 at 1/16 and T3 at 1/8T, 64 steps each, say) each repeat on their own, through a pass's end and a step's REPEATS alike.
@@ -399,7 +400,7 @@ GRAIN and DELAY both pour into SPACE. The TAPE page sets the tape; each track's 
 |---|---|---|---|---|---|---|---|
 | FREEZE | REV THROW | ECHO THROW | TAPE STOP | REVERSE | FILTER DOWN | FILTER UP | STUTTER |
 
-FREEZE is the exception: tap it to hold the grain cloud, tap again to release.
+FREEZE is the exception: tap it to hold the grain cloud, tap again to release. The release does not cut the cloud: it fades out over about 0.8 seconds, and what it has put into SPACE rings on by SPACE's own settings (SIZE, DAMP, MIX); with SPACE at MIX 0 it simply fades away. GRAIN takes the live sound again once the fade is over; tap FREEZE again within the fade and the cloud comes back. (GRAIN's cloud goes to the output and to SPACE; DELAY has only what the tracks' DLY sends give it.)
 
 ### FX LOCK: hold FX + OCT−
 

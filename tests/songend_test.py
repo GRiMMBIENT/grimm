@@ -7,6 +7,8 @@ the same ticks, sooner).
   - every row ends when it should (its REPEATS x its pass's ticks after the row before; 97280 ticks in all): the row, the passes left and the ticks into the pass seen every second all along, and SONG
     stops at the END, the song's own counters (the chain's steps entered: 5; the passes counted: 50) as they should be
   - the same with SONG LOOP: the chain comes round again and goes on (the steps entered keep counting)
+  - MODE OFF and back to SONG (or SONG LOOP) while it plays: the chain's place is kept while OFF (the row, its passes left, the ticks into the pass: as they were) and on from there after: the row and the passes left right
+    at every second with the time spent in OFF added, the song ending at its time plus that; also with a slot recalled meanwhile; OFF, STOP, MODE SONG, PLAY: from row 1 (and OFF, STOP, PLAY, MODE SONG: no song, as before)
     python3 tests/songend_test.py [build/host/grimm]"""
 import os
 import subprocess
@@ -133,5 +135,67 @@ check(f"SONG LOOP (500 s, {fin['ticks'] // TOTAL} rounds of the chain): still pl
 off = [(r["ticks"], (r["at"], r["left"])) for r in ps if r["ticks"] > 10 and
        (r["at"], r["left"]) not in (expect((r["ticks"] - 8) % TOTAL), expect((r["ticks"] + 8) % TOTAL))]
 check("... the row and the passes left right at every second, round after round", len(ps) > 450 and not off, off[:3])
+
+# ---- MODE OFF and back while it plays: the chain's place kept, on from there
+PAGE_SONG = [(2000, "page 6")]
+OFF_ = lambda t: [(t, "enc 5 -9")]
+ON_ = lambda t, m=1: [(t, "enc 5 -9"), (t + 5, f"enc 5 {m}")]
+
+
+def play2(name, mode, extra, secs, probes=()):
+    p = OUT / f"{name}.bin"
+    p.write_bytes(work(A, chain=CHAIN, mode=mode))
+    ev = [(500, f"work {p}")] + PAGE_SONG + [(3000, "btn 12")] + extra + [(3200 + k * 1000, "probe") for k in range(secs)] + [(t, "probe") for t in probes]
+    return run(name, ev, 3300 + secs * 1000, env=ENV)
+
+
+def at_ms(res, ms):
+    return next(r for r in res if r["ms"] == ms)
+
+
+def toggle_case(name, mode, label):
+    T_OFF, T_ON = 23000, 33000                   # (20 s and 30 s into the play: row 2, B x16, a pass 4.3 s)
+    res = play2(name, mode, OFF_(T_OFF) + ON_(T_ON, mode), 500 if mode == 2 else 240, probes=(T_OFF - 20, T_OFF + 20, T_ON - 20, T_ON + 20, T_ON + 500))
+    before, in_off, after = at_ms(res, T_OFF - 20), [r for r in res if T_OFF + 20 <= r["ms"] <= T_ON - 20], at_ms(res, T_ON + 20)
+    check(f"{label}: OFF mid-row: the mode is OFF, the chain's place kept (the row, the passes left, the ticks into the pass the same at every probe while OFF)",
+          before["at"] == 1 and all(r["at"] == before["at"] and r["left"] == before["left"] and r["t"] == in_off[0]["t"] and r["play"] == 1 for r in in_off) and len(in_off) > 8
+          and 0 <= in_off[0]["t"] - before["t"] <= 20, (before["at"], before["left"], before["t"], [(r["at"], r["left"], r["t"]) for r in in_off[:3]]))
+    off = at_ms(res, T_ON + 20)["ticks"] - at_ms(res, T_OFF + 20)["ticks"]
+    ps = [r for r in res if r["play"] and r["ms"] > T_ON + 20 and r["ticks"] > 10]
+    ex = (lambda t: expect(t)) if mode == 1 else (lambda t: expect(t % TOTAL))
+    bad_ = [(r["ticks"], (r["at"], r["left"]), ex(r["ticks"] - off - 8), ex(r["ticks"] - off + 8)) for r in ps
+            if (r["at"], r["left"]) not in (ex(r["ticks"] - off - 8), ex(r["ticks"] - off + 8))]
+    check(f"{label}: back on: the row and the passes left right at every second, the {off} ticks in OFF added", len(ps) > (150 if mode == 1 else 400) and not bad_, bad_[:3])
+    fin = res[-1]
+    if mode == 1:
+        last = [r for r in res if r["play"]][-1]
+        check(f"{label}: the song ends at its time plus the time in OFF ({TOTAL} + {off} ticks), then PLAY is off", fin["play"] == 0 and TOTAL + off - 1000 <= last["ticks"] <= TOTAL + off + 8, (fin["play"], last["ticks"], TOTAL + off))
+    else:
+        check(f"{label}: still playing at the end, the chain's steps entered: 5 a round", fin["play"] == 1 and fin["rows"] >= 5 * ((fin["ticks"] - off) // TOTAL) + 1, (fin["play"], fin["rows"], fin["ticks"]))
+
+
+toggle_case("tog-song", 1, "SONG")
+toggle_case("tog-loop", 2, "SONG LOOP")
+
+# a slot recalled while OFF (slot C: B's pass length, so the times stay): the chain resumes at its row, passes left as before
+T_OFF, T_ON = 23000, 33000
+rc = [(25000, "down 9"), (25040, "keys 0x4"), (25080, "keys 0"), (25120, "up 9")]
+res = play2("tog-recall", 1, OFF_(T_OFF) + rc + ON_(T_ON), 240, probes=(T_OFF - 20, T_OFF + 20, T_ON + 20))
+before, after = at_ms(res, T_OFF - 20), at_ms(res, T_ON + 20)
+off = after["ticks"] - at_ms(res, T_OFF + 20)["ticks"]
+ps = [r for r in res if r["play"] and r["ms"] > T_ON + 20 and r["ticks"] > 10]
+bad_ = [(r["ticks"], (r["at"], r["left"])) for r in ps if (r["at"], r["left"]) not in (expect(r["ticks"] - off - 8), expect(r["ticks"] - off + 8))]
+check("a slot recalled meanwhile (OFF): back to SONG, the chain resumes at its row with the passes left as before, and moves on at the pass ends as usual",
+      (after["at"], after["left"]) == (before["at"], before["left"]) and not bad_ and res[-1]["play"] == 0, (before["at"], before["left"], after["at"], after["left"], bad_[:3]))
+
+# OFF, STOP, MODE SONG, PLAY: the song from row 1 (its passes counted again); OFF, STOP, PLAY, MODE SONG: no song, as before
+ev = OFF_(23000) + [(25000, "btn 12")] + ON_(26000) + [(27000, "btn 12")]
+res = play2("tog-stop", 1, ev, 40, probes=(24000, 27300, 29000))
+r0, r1 = at_ms(res, 27300), at_ms(res, 29000)
+check("OFF, STOP, MODE SONG, PLAY: the song from row 1 (row 1, its 2 passes, the ticks from the start)", at_ms(res, 24000)["play"] == 1 and (r0["at"], r0["left"]) == (0, 2) and r0["ticks"] < 400 and (r1["at"], r1["left"]) == (0, 2), (r0, r1))
+ev = OFF_(23000) + [(25000, "btn 12"), (26000, "btn 12")] + ON_(27000)
+res = play2("tog-stop2", 1, ev, 40, probes=(29000,))
+r0 = at_ms(res, 29000)
+check("OFF, STOP, PLAY (MODE still OFF), then MODE SONG: no song is running (as before: PLAY starts one)", r0["play"] == 1 and r0["at"] == -1, (r0["play"], r0["at"]))
 
 sys.exit(1 if bad else 0)

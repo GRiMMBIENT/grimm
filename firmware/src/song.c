@@ -7,7 +7,7 @@
  * pass's end and a step's REPEATS restart nothing; the next step's slot (as a slot recalled at the bar) brings its
  * patterns in with every track keeping its place, wrapped into its new length (seq_place); only PLAY starts the first
  * step's tracks from step 1.
- *   MODE OFF: PLAY plays the slot in use (as before); SONG: PLAY runs the chain from its first step once, then stops;
+ *   MODE OFF: PLAY plays the slot in use (as before; while a song plays: the slot plays on and the chain waits as it is, MODE back on: on from there, STOP forgets it); SONG: PLAY runs the chain from its first step once, then stops;
  *   SONG LOOP: round and round. The next step comes in exactly at the end of a pass (seq_jump, as a slot recalled).
  *   song record (REC on the SONG page; PLAY, or playing already): the slot in use is the chain's first step; a slot
  *   switched to (SAVE held + keys 1..4) comes in at the end of the pass and is the next step, the passes the last one
@@ -95,7 +95,7 @@ static int song_tick(void)                      /* audio, a tick while playing: 
                                                  * the same again), a recorded switch; 1: the song is over, stopped */
 {
     uint32_t n;
-    if (song_at >= 0 && song_mode == SM_OFF) song_at = -1;   /* (MODE OFF while it plays: the slot plays on) */
+    if (song_at >= 0 && song_mode == SM_OFF) return 0;   /* (MODE OFF while it plays: the slot plays on; the chain's place kept as it is: the step, its passes left, the ticks into the pass; MODE back to SONG: on from there. STOP, PLAY: song_at -1) */
     if (song_at < 0 && song_rec != 2u) return 0;
     if (song_t < song_len) {
         song_t++;
