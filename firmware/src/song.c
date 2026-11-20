@@ -30,6 +30,15 @@ static volatile uint32_t song_end;              /* audio: a SONG played out and 
 static volatile uint32_t song_ri;               /* audio, recording: the chain's step being written */
 static uint32_t song_rp, song_t, song_len;      /* audio: recording's passes; ticks into the pass, a pass's ticks */
 static void seq_stop(void);
+static uint32_t sg_rows, sg_rows_ms, sg_passes, sg_pass_ms;   /* (V3.0 health) the chain's steps entered and the last one's time, the passes counted and the last one's time (fm1_ms) */
+static void song_health(uint32_t *v)            /* the CPU command's values, 9: the song as it is (the step playing + 1, 0: none; its passes left; ticks into the pass; the pass's ticks; MODE | recording << 8 |
+                                                 * played out << 16), then the chain's steps entered and when, the passes counted and when: a song that stands still is seen from these (tools/fm1_cpu.py --health) */
+{
+    v[0] = (uint32_t)(song_at + 1), v[1] = song_left, v[2] = song_t, v[3] = song_len;
+    v[4] = (uint32_t)song_mode | song_rec << 8 | song_end << 16;
+    v[5] = sg_rows, v[6] = sg_rows_ms, v[7] = sg_passes, v[8] = sg_pass_ms;
+}
+static void song_health_clear(void) { sg_rows = sg_rows_ms = sg_passes = sg_pass_ms = 0; }
 
 static uint32_t song_pass(void)                 /* a pass's ticks: the longest pattern's */
 {
@@ -57,6 +66,7 @@ static void song_go(uint32_t i, int keep)       /* audio: the chain's step i in;
 {
     song_at = (int32_t)i;
     song_left = (uint32_t)clamp(song_rep[i], 1, 16);
+    sg_rows++, sg_rows_ms = fm1_ms;
     sj_reason = SJ_SONG;
     seq_jump((uint32_t)song_pat[i], keep);
 }
@@ -92,6 +102,7 @@ static int song_tick(void)                      /* audio, a tick while playing: 
         return 0;
     }
     song_t = 1;                                 /* (this tick: the next pass's first) */
+    sg_passes++, sg_pass_ms = fm1_ms;
     if (song_rec == 2u) {                       /* recording: a pass more; a slot switched to: the next step */
         song_rp++;
         if (seq_recall >= 0) {

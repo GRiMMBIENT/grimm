@@ -54,6 +54,8 @@ python3 tests/genslots_test.py build/host/grimm
 python3 tests/seqjump_test.py build/host/grimm
 # GR!MM V3.0: song mode never restarts a track (a pass's end, a step's REPEATS; a slot coming in keeps every track's place): a user's project, SONG and SONG LOOP, mixed DIVISIONs and modes (tests/songpass_test.py)
 python3 tests/songpass_test.py build/host/grimm
+# GR!MM V3.0: the song's chain always moves on: a user's chain (A x2, B x16, A x8, C x16, D x8), every row at its time, the END stops SONG, SONG LOOP comes round again (tests/songend_test.py)
+python3 tests/songend_test.py build/host/grimm
 # GR!MM V3.0: EYE's HOME: the eye looks at the track you work on (a VOLUME turned, a MIDI-learned CC, ALGORITHM; glides, holds ~2 s, goes back; dozing woken; tests/eyelook_test.py)
 python3 tests/eyelook_test.py build/host/grimm
 # GR!MM V2: VELOCITY, PHASE's LINE 2 and envelopes, GLIDE (tests/play_test.py)

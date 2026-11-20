@@ -35,7 +35,8 @@ HL = ["uac_under", "uac_over", "uac_missed", "uac_stalls", "usb_resets", "usb_su
       "wdt_resets", "low_resets", "why", "boot", "faults", "uptime_ms",
       "flash_late_ops", "flash_late_max_us", "flash_resets",        # (the flash driver's, V3.0)
       "seq_jumps", "seq_early_wraps", "seq_jump_why", "seq_jump_trk", "seq_jump_from", "seq_jump_ms", "seq_len_changes", "seq_len_last",
-      "seq_starts", "seq_stops", "seq_xport_ms", "seq_xport_kind", "seq_play_presses", "seq_mode_changes", "seq_mode_last", "ghosts"]   # (the sequencer's, V3.0)
+      "seq_starts", "seq_stops", "seq_xport_ms", "seq_xport_kind", "seq_play_presses", "seq_mode_changes", "seq_mode_last", "ghosts",
+      "song_at", "song_left", "song_t", "song_len", "song_flags", "song_rows", "song_rows_ms", "song_passes", "song_pass_ms"]   # (the sequencer's, the song's, V3.0)
 HL_OLD = 25                                                         # (rc11 .. before the flash driver: the first 25)
 US = ("wdt_gap", "tick_gap", "tick_dur", "irq_off")                 # (TIMER4 ticks, 24 a us)
 
@@ -64,6 +65,18 @@ JUMP_WHY = {0: "none yet", 1: "PLAY / a MIDI START while it played", 2: "a slot 
 XPORT = {0: "none yet", 1: "PLAY (button)", 2: "STOP (button)", 3: "a MIDI START (or PLAY on a clock)", 4: "a MIDI STOP", 5: "a song played out", 6: "a MIDI START while it played"}
 
 
+def song_text(h):
+    if "song_at" not in h:
+        return ""
+    f = h["song_flags"]
+    mode = ["OFF", "SONG", "SONG LOOP"][min(f & 255, 2)]
+    now = h["uptime_ms"] / 1000
+    row = f"row {h['song_at']} of the chain, {h['song_left']} passes left, {h['song_t']} of {h['song_len']} ticks into the pass" if h["song_at"] else "no song playing"
+    return (f"\nsong: MODE {mode}{', recording' if f >> 8 & 255 == 2 else ''}{', played out' if f >> 16 & 255 else ''}; {row}; chain steps entered: {h['song_rows']}"
+            + (f" (the last {now - h['song_rows_ms'] / 1000:.0f} s ago)" if h["song_rows"] else "") + f", passes counted: {h['song_passes']}"
+            + (f" (the last {now - h['song_pass_ms'] / 1000:.0f} s ago)" if h["song_passes"] else ""))
+
+
 def seq_text(h):
     if "seq_jumps" not in h:
         return ""
@@ -73,7 +86,7 @@ def seq_text(h):
             + (f" (last: T{lc >> 16}, {lc >> 8 & 255} to {lc & 255})" if h['seq_len_changes'] else "")
             + f", its PLAY MODE or DIVISION: {h['seq_mode_changes']}" + (f" (last: T{pc >> 24}, {'MODE' if pc >> 16 & 255 == 1 else 'DIVISION'} {pc >> 8 & 255} to {pc & 255})" if h['seq_mode_changes'] else "")
             + f"  |  starts {h['seq_starts']}, stops {h['seq_stops']}, the PLAY button pressed {h['seq_play_presses']} times; the last start or stop: {XPORT.get(h['seq_xport_kind'], h['seq_xport_kind'])} at {h['seq_xport_ms'] / 1000:.1f} s"
-            + f"  |  presses taken for matrix ghosts since power-on: {h['ghosts']}")
+            + f"  |  presses taken for matrix ghosts since power-on: {h['ghosts']}" + song_text(h))
 
 
 def health_line(h):

@@ -145,6 +145,7 @@ static void host_probe(void)
     printf("seqjump %u early %u why %u trk %u from %u ms %u lc %u lastlc %x wraps %u,%u,%u,%u\n", (unsigned)sj_n, (unsigned)sj_early_n, (unsigned)sj_why, (unsigned)sj_trk, (unsigned)sj_from, (unsigned)sj_ms,
            (unsigned)sj_lc_n, (unsigned)sj_lc, sj_wraps[0], sj_wraps[1], sj_wraps[2], sj_wraps[3]);
     printf("seqxport starts %u stops %u ms %u kind %u edges %u pc %u lastpc %x\n", (unsigned)sj_starts, (unsigned)sj_stops, (unsigned)sj_xms, (unsigned)sj_xkind, (unsigned)sj_edges, (unsigned)sj_pc_n, (unsigned)sj_pc);   /* (V3.0, tests/seqjump_test.py) */
+    printf("songstate at %d left %u t %u len %u mode %d rec %u end %u rows %u passes %u\n", (int)song_at, (unsigned)song_left, (unsigned)song_t, (unsigned)song_len, (int)song_mode, (unsigned)song_rec, (unsigned)song_end, (unsigned)sg_rows, (unsigned)sg_passes);   /* (V3.0, tests/songend_test.py) */
     printf("fxlock %u pf %u kd %u freeze %u\n", (unsigned)fx_lock, (unsigned)pf_held, (unsigned)gen_kd, (unsigned)ge_freeze);   /* (V3.0, tests/fxlock_test.py) */
     printf("slabvals %u", fm1_ms);              /* (V3.0, tests/levels_test.py: the four slabs as drawn: label:value:accent:fill) */
     for (i = 0; i < 4u; i++) {

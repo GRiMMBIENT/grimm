@@ -296,14 +296,14 @@ of the FM-1's own, so it alone proves nothing); this start's byte, with its kind
 voltage); the faults; the uptime in ms. Then (V3.0, the flash driver) 3 more: the flash commands that took longer than their normal limit
 (an erase 500 ms, a page program 10 ms) and still ended inside the extended one (2 s, 50 ms) and so succeeded (their count since
 power-on, the RAM kept over a restart); the longest of them in microseconds; and how often a command was stuck past the extended limit,
-the chip reset (66h, 99h) and the FM-1 restarted by itself. A reply is 44 health values long (28 in V3.0-d9419 and before, 25 before the flash driver): a tool that reads fewer ignores
+the chip reset (66h, 99h) and the FM-1 restarted by itself. A reply is 53 health values long (44 in V3.0-dc867 and before, 28 in V3.0-d9419 and before, 25 before the flash driver): a tool that reads fewer ignores
 the last ones. Then (V3.0, the sequencer's step positions) 13 more, then the ghosts: how many times a track's step position was put back other than by its own wrap at its length (a jump: PLAY or a
 MIDI START while it played, a slot recalled at the bar with the track's place past the new STEPS, a song's next step the same, song record's switch the same, STEPS made shorter than the position; V3.0-dc6b9 and before also a song pass's end, reason 4: from this version on a pass's end and a step's REPEATS restart nothing, so 4 never comes), the wraps before the length the
 track had when it started (FWD, BWD), the last jump's reason (1 PLAY / MIDI START while it played, 2 slot recall, 3 the song's next step, 4 a song pass's end, 5 song record's switch, 6 STEPS made
 shorter than the position, 7 a wrap before the length), its track (1 .. 4), the step it jumped from (1 ..) and its time (ms since power-on); how many times a playing track's STEPS changed, the
 last (track << 16 | from << 8 | to); the sequencer's starts and stops, the last one's time (ms) and kind (1 PLAY, 2 STOP, 3 a MIDI START or PLAY on a clock, 4 a MIDI STOP, 5 a song played out, 6 a MIDI
 START while it played), the PLAY button's presses; how many times a playing track's PLAY MODE or DIVISION changed, the last (track << 24 | 1 MODE or 2 DIVISION << 16 | from << 8 | to); and the
-presses the input layer took for ghosts of the key matrix since power-on. A request with byte 1 starts these over, except the ghosts (a power-on count). A request with one argument byte 1 starts the peaks and counts over
+presses the input layer took for ghosts of the key matrix since power-on. Then (V3.0, the song) 9 more: the chain's step playing + 1 (0: no song playing), its passes left, the ticks into the pass, the pass's ticks, MODE | song record << 8 | played out << 16; the chain's steps entered since power-on and the last one's time (ms), the passes counted and the last one's time. A song that stands still is seen from these. A request with byte 1 starts these over, except the ghosts (a power-on count). A request with one argument byte 1 starts the peaks and counts over
 (`tools/fm1_cpu.py --clear`; `--health` prints them).
 
 ## 25 FX (GR!MM V2)
