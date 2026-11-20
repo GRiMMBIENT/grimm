@@ -50,6 +50,8 @@ python3 tests/fxlock_test.py build/host/grimm
 # GR!MM V3.0: SAVE's GENERATE page (the four generative slots in the settings' sector: save while generating, load, erase, power-cycle) and a project slot saved by hand that waits for silence
 # (the header says so; tests/genslots_test.py)
 python3 tests/genslots_test.py build/host/grimm
+# GR!MM V3.0: a track's step position goes back only by its own wrap (the health counters, 20 minutes of simulated time with the clocks, the saves, GENERATE; tests/seqjump_test.py)
+python3 tests/seqjump_test.py build/host/grimm
 # GR!MM V2: VELOCITY, PHASE's LINE 2 and envelopes, GLIDE (tests/play_test.py)
 python3 tests/play_test.py build/host/grimm
 # GR!MM V2: the gain staging: no clip at any MASTER, SPACE and DELAY under their knee (tests/level_test.py)

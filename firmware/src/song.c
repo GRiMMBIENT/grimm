@@ -52,6 +52,7 @@ static void song_go(uint32_t i)                 /* audio: the chain's step i in,
 {
     song_at = (int32_t)i;
     song_left = (uint32_t)clamp(song_rep[i], 1, 16);
+    sj_reason = SJ_SONG;
     seq_jump((uint32_t)song_pat[i]);
 }
 static void song_rec_begin(uint32_t slot)       /* audio: song record starts: the slot in use, the chain's first step */
@@ -95,15 +96,21 @@ static int song_tick(void)                      /* audio, a tick while playing: 
             song_rp = 0;
             if (song_ri + 1u < SONG_N) song_pat[++song_ri] = (int32_t)s;
             else song_rec = 0;                  /* (the chain full: recording ends) */
+            sj_reason = SJ_SONGREC;
             seq_jump(s);
-        } else
+        } else {
+            sj_reason = SJ_SONGPASS;
             seq_rewind();
-    } else if (--song_left)                     /* the same step again */
+        }
+    } else if (--song_left) {                   /* the same step again */
+        sj_reason = SJ_SONGPASS;
         seq_rewind();
+    }
     else {
         n = (uint32_t)song_at + 1u;
         if (n >= SONG_N || song_pat[n] < 0 || song_pat[n] >= SONG_END) {   /* the END */
             if (song_mode != SM_LOOP) {
+                sj_src = 5u;
                 seq_stop();
                 song_end = 1;
                 return 1;

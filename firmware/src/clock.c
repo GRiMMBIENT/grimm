@@ -72,12 +72,13 @@ static void ck_pause(void)                      /* audio: STOP from there: its p
     for (t = 0; t < NT; t++) ck_rest.pos[t] = seq[t].pos, ck_rest.t[t] = seq[t].t, ck_rest.dir[t] = seq[t].dir;
     ck_rest.ticks = seq_ticks, ck_rest.at = song_at, ck_rest.left = song_left, ck_rest.st = song_t, ck_rest.len = song_len;
     ck_rest.ok = 1;
+    sj_src = 4u;
     seq_stop();
 }
 static void ck_resume(void)                     /* audio: CONTINUE: on from STOP's place */
 {
     uint32_t t;
-    for (t = 0; t < NT; t++) seq[t].pos = ck_rest.pos[t], seq[t].t = ck_rest.t[t], seq[t].dir = ck_rest.dir[t];
+    for (t = 0; t < NT; t++) seq[t].pos = ck_rest.pos[t], seq[t].t = ck_rest.t[t], seq[t].dir = ck_rest.dir[t], sj_set[t] = sj_len[t] = seq_steps(&seq[t]), sj_md[t] = clamp(seq[t].mode, 0, SEQ_NMODE - 1), sj_dv[t] = clamp(seq[t].div, 0, 7);
     seq_ticks = ck_rest.ticks, song_at = ck_rest.at, song_left = ck_rest.left, song_t = ck_rest.st, song_len = ck_rest.len;
     seq_on = 1;
 }
@@ -138,6 +139,7 @@ static void ck_pulse(uint32_t t)                /* audio: a pulse (F8) at t */
         }
     }
     if (ck.go) {                                /* START (or PLAY): from step 1, this pulse the downbeat */
+        sj_src = 3u;
         seq_start((uint32_t)ck_slot & 3u);
         ck.go = 0, ck_trans++;
     } else if (ck.cont) {
@@ -161,7 +163,7 @@ static void ck_msg(uint32_t st, uint32_t t)     /* audio: a realtime message fro
         ck.cont = 1, ck.go = 0;
         return;
     }
-    if (seq_on) seq_stop();                     /* START (or a CONTINUE with no place): from step 1 at the next pulse */
+    if (seq_on) sj_src = 6u, seq_stop();        /* START (or a CONTINUE with no place): from step 1 at the next pulse */
     ck_rest.ok = 0, ck.go = 1, ck.cont = 0;
 }
 /* audio, a control block (ctl_hook): the sequencer's and the arps' ticks due, by the FM-1's tempo or the clock's */

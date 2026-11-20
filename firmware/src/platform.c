@@ -242,7 +242,9 @@ static int32_t batt_raw(void) { return fm1_adc_read(FM1_ADC_BATT); }   /* the ba
                                                  * 0..1023 (-1: no reading) */
 static uint32_t usb_drops(void) { return uac.underruns + uac.overruns; }   /* (rc9) the USB recording's dropouts so far:
                                                  * a frame repeated (ring dry), a block dropped (full) */
-#define HL_N 28u
+#define HL_N 44u
+static void seq_health(uint32_t *v);            /* (seq.c: a track's position put back, 8 values) */
+static void seq_health_clear(void);
 static void hl_read(uint32_t *v)                /* (rc11) the CPU command's health values, in this order */
 {
     v[0] = uac.underruns, v[1] = uac.overruns, v[2] = uac.missed, v[3] = uac.stalls;   /* USB audio: ring dry, ring full,
@@ -259,11 +261,15 @@ static void hl_read(uint32_t *v)                /* (rc11) the CPU command's heal
     v[23] = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u, v[24] = fm1_ms;   /* faults, uptime */
     v[25] = fl_late_ops, v[26] = fl_late_max_us, v[27] = hl_boot.fres;   /* (V3.0) flash commands that finished after their normal limit: how many, the longest (us);
                                                  * the restarts after a stuck flash chip since power-on */
+    seq_health(v + 28);                         /* (V3.0) a track's position put back other than by its own wrap: how many, wraps before the length, why (last), the track, the step it jumped from, fm1_ms;
+                                                 * length changes of a playing track, the last (track << 16 | from << 8 | to); the sequencer's starts and stops, the last one's time and kind, the PLAY button's presses */
+    v[43] = fm1_ghosts;                         /* presses the input layer took for ghosts of the matrix (a stop and a start of the sequencer by itself could be one) */
 }
 static void hl_clear(void)                      /* the peaks and counts since now (the starts stay) */
 {
     hl.gap = hl.late = hl.stall = hl.lost = hl.dur = hl.bat_hi = 0, hl.bat_lo = 1023u;
     fm1_wdt_gap = fl_irq_max = fl_irq_slow = fl_late_ops = fl_late_max_us = 0;
+    seq_health_clear();
 }
 static int usb_recording(void) { return usb.config && !usb.suspended && uac.alt && uac.flowing; }   /* (rc11) a computer
                                                  * reads the USB audio now (a DAW with the FM-1 as its input, recording

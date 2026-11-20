@@ -140,7 +140,7 @@ static void midi_send(uint32_t st, uint32_t d1, uint32_t d2) { (void)st; (void)d
 static uint32_t midi_room(void) { return 64u; }
 static uint32_t usb_drops(void) { return 0u; }   /* (rc9: no USB audio here) */
 static int usb_recording(void) { return 0; }
-#define HL_N 28u                                /* (rc11: the health values: none here) */
+#define HL_N 44u                                /* (rc11: the health values: none here) */
 static void hl_read(uint32_t *v) { uint32_t k; for (k = 0; k < HL_N; k++) v[k] = 0; }
 static void hl_clear(void) {}
 static int32_t batt_raw(void) { return -1; }   /* (no battery in a browser: no icon) */

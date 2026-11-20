@@ -33,7 +33,9 @@ def rd35(b):
 HL = ["uac_under", "uac_over", "uac_missed", "uac_stalls", "usb_resets", "usb_suspends", "usb_frame_stalls", "wdt_gap",
       "tick_gap", "late", "stall", "lost", "tick_dur", "irq_off", "irq_off_slow", "bat_lo", "bat_hi", "boots", "unexpected",
       "wdt_resets", "low_resets", "why", "boot", "faults", "uptime_ms",
-      "flash_late_ops", "flash_late_max_us", "flash_resets"]        # (the last three: the flash driver's, V3.0)
+      "flash_late_ops", "flash_late_max_us", "flash_resets",        # (the flash driver's, V3.0)
+      "seq_jumps", "seq_early_wraps", "seq_jump_why", "seq_jump_trk", "seq_jump_from", "seq_jump_ms", "seq_len_changes", "seq_len_last",
+      "seq_starts", "seq_stops", "seq_xport_ms", "seq_xport_kind", "seq_play_presses", "seq_mode_changes", "seq_mode_last", "ghosts"]   # (the sequencer's, V3.0)
 HL_OLD = 25                                                         # (rc11 .. before the flash driver: the first 25)
 US = ("wdt_gap", "tick_gap", "tick_dur", "irq_off")                 # (TIMER4 ticks, 24 a us)
 
@@ -57,6 +59,23 @@ def flash_text(h):
             f"the longest {h['flash_late_max_us'] / 1000:.1f} ms; chip resets after a stuck command (the FM-1 restarted): {h['flash_resets']}")
 
 
+JUMP_WHY = {0: "none yet", 1: "PLAY / a MIDI START while it played", 2: "a slot recalled at the bar", 3: "the song's next step", 4: "a song pass's end (same step again)", 5: "song record's switch",
+            6: "STEPS made shorter than the position", 7: "a wrap before the length it started with"}
+XPORT = {0: "none yet", 1: "PLAY (button)", 2: "STOP (button)", 3: "a MIDI START (or PLAY on a clock)", 4: "a MIDI STOP", 5: "a song played out", 6: "a MIDI START while it played"}
+
+
+def seq_text(h):
+    if "seq_jumps" not in h:
+        return ""
+    lc, pc = h["seq_len_last"], h["seq_mode_last"]
+    last = (f"; the last: {JUMP_WHY.get(h['seq_jump_why'], h['seq_jump_why'])}, T{h['seq_jump_trk']}, from step {h['seq_jump_from']}, at {h['seq_jump_ms'] / 1000:.1f} s" if h['seq_jumps'] or h['seq_early_wraps'] else "")
+    return (f"\nsequencer: step positions put back other than by their own wrap: {h['seq_jumps']}, wraps before the track's length: {h['seq_early_wraps']}{last}  |  a playing track's STEPS changed: {h['seq_len_changes']}"
+            + (f" (last: T{lc >> 16}, {lc >> 8 & 255} to {lc & 255})" if h['seq_len_changes'] else "")
+            + f", its PLAY MODE or DIVISION: {h['seq_mode_changes']}" + (f" (last: T{pc >> 24}, {'MODE' if pc >> 16 & 255 == 1 else 'DIVISION'} {pc >> 8 & 255} to {pc & 255})" if h['seq_mode_changes'] else "")
+            + f"  |  starts {h['seq_starts']}, stops {h['seq_stops']}, the PLAY button pressed {h['seq_play_presses']} times; the last start or stop: {XPORT.get(h['seq_xport_kind'], h['seq_xport_kind'])} at {h['seq_xport_ms'] / 1000:.1f} s"
+            + f"  |  presses taken for matrix ghosts since power-on: {h['ghosts']}")
+
+
 def health_line(h):
     if not h:
         return "health: this GR!MM has none (before rc11)"
@@ -70,7 +89,7 @@ def health_line(h):
             f"power-on {h['boots']}, resets nobody asked for {h['unexpected']} (watchdog {h['wdt_resets']}, supply low "
             f"{h['low_resets']}), faults {h['faults']}; this start: {['asked for', 'WATCHDOG', 'LOW VOLTAGE'][min(h['boot'] >> 8, 2)]}, "
             f"chip's flags {h['boot'] & 255:02x} (last four {why}; 01 power-on, 02 VDDIO low, 04 watchdog, 08 VCM, 10 long press, "
-            f"20 1.2 V low, 40 soft: the chip keeps the watchdog's after a restart of ours too)" + flash_text(h))
+            f"20 1.2 V low, 40 soft: the chip keeps the watchdog's after a restart of ours too)" + flash_text(h) + seq_text(h))
 
 
 def reading(link, clear=False, hl=False):

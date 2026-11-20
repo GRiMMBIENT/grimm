@@ -2544,6 +2544,7 @@ static void app_main(void)
         if (ck_trans != ck_seen) ck_seen = ck_trans, playing = seq_on;   /* (its START / STOP: PLAY follows) */
         if (song_end) song_end = 0, playing = 0;   /* (a SONG played out: stopped) */
         if (b & (1u << BTN_PLAY)) {             /* PLAY/STOP: all four tracks' sequences (a song: song.c) */
+            sj_edges++;                         /* (V3.0 health: the PLAY button's presses as the input layer gave them) */
             playing ^= 1u;
             nq_put(playing ? NQ_PLAY : NQ_STOP, 0, (uint32_t)slot_cur & 3u);
         }

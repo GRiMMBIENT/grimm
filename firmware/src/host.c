@@ -180,7 +180,7 @@ static uint32_t midi_room(void) { return 64u; }
 static uint32_t usb_drops(void) { return 0u; }   /* (rc9: no USB audio here) */
 static uint32_t host_rec_from = 1, host_rec_to;   /* (GRIMM_USB_REC=FROM,TO: a computer reads the USB audio from FROM to TO ms) */
 static int usb_recording(void) { return fm1_ms >= host_rec_from && fm1_ms < host_rec_to; }
-#define HL_N 28u                                /* (rc11: the health values: none here) */
+#define HL_N 44u                                /* (rc11: the health values: none here) */
 static void hl_read(uint32_t *v) { uint32_t k; for (k = 0; k < HL_N; k++) v[k] = 0; }
 static void hl_clear(void) {}
 #ifdef GRIMM_STRESS                             /* (the stress test: a battery going round its levels, 4 s a step) */
