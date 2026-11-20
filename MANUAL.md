@@ -57,7 +57,7 @@ GR!MM has **four tracks (T1–T4)**. Each track plays one sound, has its own seq
 
 ## 2. HOME
 
-The main screen: the eye, two spider webs in the top corners (dew glints on them, more the louder it plays), a candle per track (its flame follows the track's volume and what it's playing) and the four tracks along the bottom. The header shows the selected track and its sound (the factory or saved sound you loaded, by name), with the tempo and the battery level on the right.
+The main screen: the eye, two spider webs in the top corners (dew glints on them, more the louder it plays), a candle per track (its flame follows the track's volume and what it's playing) and the four tracks along the bottom. In the EYE theme the eye looks at the track you work on: when you turn a track's VOLUME (KNOB 1, or a MIDI-learned CC for it) or select another track (ALGORITHM), its pupil glides, a step at a time, to that track's candle (T1 far left to T4 far right, a little down), stays there about 2 seconds after the last change, then goes back to its own looking about. It still blinks meanwhile, and a sleeping eye wakes up. The header shows the selected track and its sound (the factory or saved sound you loaded, by name), with the tempo and the battery level on the right.
 
 ![HOME](docs/screens/home.png)
 

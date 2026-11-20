@@ -636,6 +636,29 @@ static uint8_t cn_h[NT], cn_s[NT], cn_n[NT];    /* a candle: its flame's rows (0
 static int32_t ey_k = 4, ey_dx, ey_dy, ey_tx, ey_ty, ey_bl, ey_doze;   /* the eye: lids, iris, its target, the blink's
                                                  * frame (0: none), dozing */
 static uint32_t an_rng = 0x2545F491u, an_e[NT], an_avg, an_n, an_sound_t, an_blink_t, an_next, an_drift_t;
+static int32_t ey_look = -1;                    /* (V3.0) the track the eye looks at (-1: none: its own animation) .. */
+static uint32_t ey_look_end, ey_sel;            /* .. until this time (~2 s after the last change); the track selected when last looked */
+static uint8_t ey_lv[NT], ey_ok;                /* (the tracks' VOLUMEs when last looked; a first look taken) */
+static void ey_watch(int home)                  /* (V3.0) the eye looks at the track you work on: a track's VOLUME changed (KNOB 1, a MIDI-learned CC) or the selected track did: on HOME
+                                                 * (the EYE theme's), its pupil goes to that track's candle (ui_home_frame) for ~2 s after the last change. Seen from the values (the
+                                                 * main loop's, nothing in the audio): kept up to date on every page, so what was changed elsewhere is no news on HOME; a project or
+                                                 * a slot coming in changes several VOLUMEs at once: no hand's doing */
+{
+    uint32_t t, n = 0, who = 0;
+    int32_t look = -1;
+    for (t = 0; t < NT; t++) {
+        int32_t v = clamp(trk[t].level, 0, 127);
+        if (ey_ok && v != (int32_t)ey_lv[t]) n++, who = t;
+        ey_lv[t] = (uint8_t)v;
+    }
+    if (ey_ok && n == 1u) look = (int32_t)who;
+    else if (ey_ok && !n && sel != ey_sel) look = (int32_t)(sel & 3u);
+    ey_ok = 1, ey_sel = sel;
+    if (look < 0 || !home) return;
+    ey_look = look, ey_look_end = fm1_ms + 2000u;
+    if (ey_doze) ey_doze = 0, ey_bl = 1;        /* (as a note does: it wakes, with a blink) */
+    an_sound_t = fm1_ms;
+}
 static uint32_t an_rnd(uint32_t n)
 {
     an_rng ^= an_rng << 13, an_rng ^= an_rng >> 17, an_rng ^= an_rng << 5;
@@ -798,6 +821,12 @@ static void ui_home_frame(int draw)             /* a frame of HOME's picture (dr
     } else if (fm1_ms >= an_drift_t) {          /* (dozing: somewhere else now and then) */
         ey_tx = (int32_t)an_rnd(5) - 2, ey_ty = (int32_t)an_rnd(2);
         an_drift_t = fm1_ms + 1200u + an_rnd(1500);
+    }
+    if (ey_look >= 0) {                         /* (V3.0) looking at a track's candle (T1 far left .. T4 far right, a little down), a cell at a time as ever;
+                                                 * after the time the targets above are the eye's own again, and the iris goes back to them the same way */
+        static const int8_t LOOK_X[NT] = {-3, -1, 1, 3};
+        if ((int32_t)(ey_look_end - fm1_ms) > 0) ey_tx = LOOK_X[ey_look & 3], ey_ty = 1;
+        else ey_look = -1;
     }
     an_avg = (an_avg * 7u + loud) / 8u;
     if (!ey_bl && fm1_ms >= an_next) ey_bl = 1; /* (now and then) */
@@ -2507,6 +2536,7 @@ static void ui_update(int32_t oct)
     ui_oct = oct;
     nat = ui_th->native();                      /* (a picture the theme draws itself: at the screen's coordinates; EYE's in another's frame: moved) */
     ui_dx = nat ? 0 : ui_th->dx, ui_dy = nat ? 0 : page == PG_MIX1 ? ui_th->dyf : ui_th->dy;
+    ey_watch(page == PG_HOME && ui_th->anim);
     if (page == PG_HOME && ui_th->anim && fm1_ms - an_t >= UI_ANIM_MS) {   /* HOME: a frame of its moving picture (what moved drawn,
                                                  * unless all of it is about to be) */
         an_t = fm1_ms;
