@@ -1,8 +1,25 @@
 # GR!MM manual
 
-Version 2.0 · for the M-VAVE FM-1
+Version 3.0 · for the M-VAVE FM-1
 
 ![GR!MM HOME screen](docs/screens/home.png)
+
+---
+
+## What's new in 3.0
+
+- **Three themes:** SYSTEM 3's **THEME** switches the screens between **EYE** (GR!MM's pixel-art look, as in 2.0), **BRUTAL** (black, red and concrete) and **MINIMAL** (black and grey with one amber accent; its **GLOW** switch is SYSTEM 3's KNOB 4). Every page, the start-up screen and the header messages are drawn in all three. See [System](#11-system-hold-home).
+- **LEVELS page:** HOME's fourth page puts the four tracks' LEVEL on the four knobs, each with a live meter whose colour shows the headroom (green, yellow, red). See [HOME](#2-home).
+- **DRIVE is a send effect**, like GRAIN, DELAY and SPACE: a track's DRIVE send says how much of it goes into the drive, and the DRIVE page says what you hear. **Projects from 2.0 load, but DRIVE sounds different in them**: see [Effects](#9-effects-fx).
+- **CLICK:** hold SEQ and press F#3 for a metronome. See [Sequencer](#7-sequencer-seq-play-rec).
+- **SCALE MODE MIX / SOLO:** in SOLO every track has its own ROOT and SCALE (or none). See [Scales and chords](#5-scales-and-chords-sel).
+- **Chord mode always visible:** the SEL light and HOME's **CHD** tag show which tracks are in chord mode; **chords stay whole** when other tracks' notes are fading. **VOICES FULL / NOTE TAKEN** say when the six voices run out. See [Scales and chords](#5-scales-and-chords-sel) and [Good to know](#14-good-to-know).
+- **GENERATE is saved with the project**, and SAVE's third page keeps **four generative slots**. **FX LOCK** (hold FX + OCT−) keeps the FX layer open, and letting go of **FREEZE** fades the cloud out instead of cutting it. See [Slots and songs](#8-slots-and-songs-save-glo) and [Performance](#10-performance-hold-fx).
+- **Song mode keeps every track running:** a pass's end and a step's REPEATS no longer put tracks back to step 1, and MODE back to SONG while playing carries on where the chain was. See [Slots and songs](#8-slots-and-songs-save-glo).
+- **The eye follows you** in the EYE theme: it looks at the track whose VOLUME you turn or which you select. See [HOME](#2-home).
+- **Saves without a pop,** and the **newer flash chip** (UC25HQ80) is supported next to the original. See [The basics](#1-the-basics).
+- **The editor** has the song chain in its SEQUENCER section. See [The editor](#15-the-editor).
+- **Nothing is lost when you update:** your sounds, slots A–D, settings, MIDI LEARN links and samples carry over, and projects from 2.0 load (mind DRIVE, above).
 
 ---
 
@@ -84,6 +101,9 @@ Press **HOME** again for the mixer pages (and **HOME** once more after LEVELS to
 
 - **MIXER 1** is six tiles for the selected track: **LEVEL**, **DELAY**, **REVERB** on top, **TAPE**, **GRAIN**, **DRIVE** below. Turn **SELECT** to move the red outline from tile to tile; **KNOB 1** sets the outlined tile (its bar and number turn red). **ALGORITHM** picks the track, as everywhere. The other knobs do nothing here.
 - **LEVELS** (the fourth page, after MIXER 2): the four knobs are the four tracks' **LEVEL**, **KNOB 1** T1's to **KNOB 4** T4's, so you can balance all four at once without picking a track. The slabs are HOME's (T1..T4 and their level in %); the header says what you turned (`T3 VOL 079`). Each track's column on the screen is two halves: on the left the LEVEL you set (white; dim if the track is muted), on the right a live meter of what the track adds to the mix: its sound after its LEVEL, PAN, filter and TAPE send, with the driven sound its DRIVE send makes through the DRIVE page (not the shared GRAIN, DELAY and SPACE). The colours share the output's headroom among the four tracks: green, all four could play at this level without reaching the output limiter (below -12 dBFS); yellow, they could not all (from -12 dBFS); red, two like it would (from -6 dBFS; with MASTER at the top the limiter starts at -0.1 dBFS). It falls back smoothly when the sound stops, and it is only measured while LEVELS or MIXER 1 is on the screen. It is the same value as HOME's VOLUME and MIXER 1's LEVEL, saved with the project; a MIDI CC linked to a level, MIDI LEARN (turn a LEVELS knob, then the CC) and the editor move it and the page follows.
+
+![LEVELS](docs/screens/levels.png)
+
 - **LEVEL:** the bar is a live meter: it moves with the track's sound, and its top two segments turn red at the peak. The meter's colour shows the LEVEL (dim grey when low, white when full). The small notch under it marks where LEVEL is set; the number is the LEVEL setting.
 - **DELAY, REVERB, GRAIN:** how much of the track goes to DELAY, SPACE and GRAIN.
 - **DRIVE send:** how much of the track goes into the drive. The drive itself is the **DRIVE page** (FX): its AMOUNT, TYPE, TONE and MIX decide what is heard of everything the sends feed it, as the GRAIN, DELAY and SPACE pages do for their sends. The driven sound joins the dry mix in the middle (not panned) and isn't sent on to GRAIN, DELAY or SPACE; the track's own sound stays as it is beside it. With the DRIVE page's **AMOUNT at 0** or **MIX at 0** no drive is heard anywhere, whatever the sends; all DRIVE sends at 0 = off completely. So you can drive one track and leave the others clean by raising only its send.
@@ -324,6 +344,8 @@ A slot holds the four tracks' sounds, sequences and mix. Tempo and effects are s
 
 SAVE's third page (after SOUNDS and PROJECTS: tap SAVE three times) keeps **four generative slots, A–D**. Each holds the four tracks' GENERATE and nothing else: which tracks generate, and each track's MODE, OCTAVE and RANGE. It is laid out and used like PROJECTS: **KNOB 1** SLOT (A–D), **KNOB 4** ACTION (LOAD, SAVE, ERASE), **OCT+** confirms, **OCT−** backs out. The slots show which tracks each switches on (`T1 T3`, `ALL OFF`) or `EMPTY`.
 
+![SAVE > GENERATE](docs/screens/save-generate.png)
+
 - **SAVE** writes at once, also while tracks generate and the sequencer plays: no waiting for silence. The sound dips for about 50 ms (it fades out and back in around the flash write, as every save does while something sounds). A used slot asks again first, like PROJECTS: `AGAIN: OVERWRITE GEN A`, press OCT+ again within 3 seconds. The header says `GEN A SAVED`.
 - **LOAD** applies at once: a track the slot switches on starts generating as if you had switched it on; a track it switches off stops, and its own pattern is heard again. `GEN B LOADED`. An empty slot says `GEN C EMPTY` and changes nothing.
 - **ERASE** empties the slot (`GEN A ERASED`).
@@ -386,6 +408,8 @@ GRAIN and DELAY both pour into SPACE. The TAPE page sets the tape; each track's 
 - **MASTER** filters everything, in stereo. **POSITION** says where: `PRE FX` filters the tracks' dry mix, with the driven sound, before the effects return (the reverb and echoes stay bright), `POST REVERB` filters the tracks and the effects together, `END` filters the very end, after the PERFORM tricks. `LP` with CUTOFF at the top or `HP` at the bottom switches it off completely.
 - **DRIVE** is a send effect, like GRAIN, DELAY and SPACE: each track's DRIVE send (MIXER 1) says how much of it goes into the drive, and this page says what is heard of it; the dry track stays beside it. **AMOUNT** is how hard (**0 = no drive heard anywhere**, whatever the sends), **TYPE** the character: `SOFT` (warm saturation), `FUZZ` (lopsided, buzzy), `CLIP` (hard), `FOLD` (a wavefolder: the harder you drive it, the more it folds back into new overtones). All four are about equally loud at the same AMOUNT, so switching TYPE doesn't jump in volume, and turning AMOUNT all the way up makes it at most ~6 dB louder. **TONE** darkens it (`OPEN` at the top), **MIX** is how much of the driven sound returns to the mix (0 = none heard). The output limiter at the very end keeps even the loudest settings from clipping. The page's picture says which tracks are driven, or why nothing is (AMOUNT 0, MIX 0, no send up).
   - *Projects saved before GR!MM 3.0 load as they are, but DRIVE sounds different in them:* a DRIVE page above 0 with all sends at 0 used to drive the whole mix and is now silent until a send goes up; sends up with the page's AMOUNT at 0 used to be driven by a fixed amount and are now silent; with both up the sends are driven by the page's AMOUNT; MIX is now the return level, not a wet/dry blend of the whole mix.
+![FX > DRIVE](docs/screens/drive.png)
+
 - MASTER and DRIVE belong to the project (saved with it, like the other effects); TYPE and POS belong to each track.
 
 ---
@@ -470,6 +494,13 @@ A track can play by itself: random notes of the **SCALE** (with chord mode on: r
 - **VELOCITY** (SYSTEM 3): `OFF` (as GR!MM 1.0): every note at full volume. `ON`: a MIDI note (USB or the TRS jack) plays as loud as it was played (soft notes much quieter). The FM-1's own keys, the sequencer and GENERATE stay at full volume either way, and so do notes the arpeggiator plays.
 - **THEME** (SYSTEM 3, GR!MM 3.0): how the screens look. `EYE` is GR!MM's own pixel-art look (as in 2.0). `BRUTAL` is black, red and concrete with hard edges: the header is a grey bar with the name of the button you pressed as a small black chip, the page's title, the battery at the right end, and a red tag (the track, the tempo or the version); the knob blocks are concrete with a thin bar showing how far each knob is turned, and the knob you turned last is black with a red frame; a message (CHORD ON, VOICES FULL ...) turns the whole header red for a moment. In BRUTAL, HOME shows the four tracks as tiles (the selected one black with a red frame; CHD, CUT, DRY and MUTE as small chips) and its knob blocks are VOLUME, CUTOFF, RESONANCE and FX of the selected track. Every other page is drawn the BRUTAL way too, from the same live values as in EYE: pages of tiles (SOURCE, PERFORM, MIXER 2, LEVELS, SOUNDS, PROJECTS, PATTERN, SONG, SYSTEM 3) are concrete tiles with the selected one black with a red frame; the sound pages (the waves, envelopes, LFO with its red dot, the effects' curves and bars, the FM algorithm blocks, the sample, the vowels, the drawbars, the physical model) are thick black lines and blocks on concrete with red for what is set or playing; SCALE and CHORD are a keyboard, ARP bars, SYSTEM and SYSTEM 2 rows. MIXER 1 and SEQ GRID keep exactly EYE's layout (the sequencer's grid has the look of the Baudgirl V93): the same tiles, segments, cells, playhead, marks and legend, only in BRUTAL's colours (concrete, black, red) and fonts. `MINIMAL` is black with greys and one amber accent, thin 1 px lines and only Terminus text: the header is the page's name and a tag over a thin rule, the knob row has thin dividers, each knob's label dim and its value bold with a thin bar under it, the knob you turned last amber with an amber underline; HOME is four rows (T1 .. T4: the source, CHD / CUT / DRY, the level as a bar and in %, MUTE, and under it the first 16 steps of the pattern, the one playing light). Every other page is drawn the MINIMAL way from the same live values: tiles are dark with the selected one a little lighter and an amber underline; waves, envelopes and curves are thin light lines (the second one grey), the echoes and the reverb thin stems, the tape's reels hollow, the FM algorithm's operators dark blocks on 1 px lines, the drawbars thin rails with small handles, SCALE and CHORD a keyboard of dark keys, ARP caps on thin stems, SYSTEM and SYSTEM 2 rows. MIXER 1 and SEQ GRID keep exactly EYE's layout, only in MINIMAL's colours and fonts. **GLOW** (SYSTEM 3, KNOB 4, there only in MINIMAL) puts a dimmer halo 1 px round the light lines and text (and the lit dots of the boot); dark or black ink, such as black text on an amber bar, never glows. The page logic is the same in every theme, only the drawing differs. The theme is saved with the settings and is already in force at the start-up screen (EYE's is the eye, the bats and the drips; MINIMAL's is a field of faint dots (every 8 px) that fades in from the middle, a ripple runs out over it, the dots along an eye's outline light up one by one (the iris amber) and the eye becomes a thin outline that opens, trembles, looks round and blinks exactly as EYE's does, then GR!MM fades in under it, a thin line draws out below it, the version line (just V3.0: in MINIMAL the SYSTEM pages' header carries the build's whole stamp, like 3.0-d1234) fades in, the eye shuts, the dots fade out from the edges inward, and a clean cut to HOME; the dots run at 30 frames a second, the ripple crosses the field in about 0.8 s; BRUTAL's is a concrete door: two slabs slam shut with a red seam between them, the same eye opens in the seam, looks around and blinks, GR!MM is stamped on the door, and the door slides open on HOME. All last 5.6 seconds.).
 
+**The three themes**, HOME and LEVELS in each:
+
+| EYE | BRUTAL | MINIMAL |
+|---|---|---|
+| ![HOME in EYE](docs/screens/theme-eye-home.png) | ![HOME in BRUTAL](docs/screens/theme-brutal-home.png) | ![HOME in MINIMAL](docs/screens/theme-minimal-home.png) |
+| ![LEVELS in EYE](docs/screens/theme-eye-levels.png) | ![LEVELS in BRUTAL](docs/screens/theme-brutal-levels.png) | ![LEVELS in MINIMAL](docs/screens/theme-minimal-levels.png) |
+
 ---
 
 ## 12. Factory sounds
@@ -530,6 +561,7 @@ Turn **PRESETS** to step through them by category, then your own.
 - **Factory sounds never switch chord mode on** when you load them. GREGORIAN, CATHEDRAL CHOIR and NUNS have their chord type set (GREGORIAN: FIFTH), so hold SEL to hear them as chords.
 - **Loudness:** GR!MM 2.0 keeps 6 dB of headroom: up to three quarters of MASTER everything plays 6 dB quieter than in 1.0 (sounds and projects are unchanged, only the output), and the last quarter of MASTER brings it back up to 1.0's level. A limiter at the very end means the output never clips, whatever LEVEL, chords or DRIVE do; at the top of MASTER the loudest chords are limited a little.
 - **MIDI IN:** over USB, and on the **TRS jack** (3.5 mm, MIDI IN only) with a TRS-to-DIN MIDI adapter. (TRS adapters come in different wirings; which one the FM-1's jack needs is still being tested, and this manual will say once it's confirmed.) Notes and CCs from the jack go exactly where USB's do (MIDI CHANNEL, MIDI LEARN); SysEx from the jack is ignored.
+- **Flash chip:** the FM-1 stores your work in a small flash chip, and some units have a newer one (UC25HQ80) than others (P25Q80). GR!MM 3.0 works with both: the app, the USB rescue and the update installer accept either, and a slow or busy chip makes the FM-1 wait a little longer, then reset the chip and restart, instead of freezing.
 - **Samples:** load your own WAV files into the four slots with the [editor](#15-the-editor) (or, optionally, `tools/fm1_sample_upload.py`, see the README). SYSTEM 2's SAMPLES brings the factory samples back.
 - **Stuck?** Use the Rescue page on the [FM-1 Firmware Hub](https://thefirmwarehub.com/).
 
@@ -544,6 +576,7 @@ Turn **PRESETS** to step through them by category, then your own.
 - **SAMPLES:** drop a WAV on a slot and **UPLOAD** it; **RESTORE FACTORY SAMPLES**. **NORMALISE** (on unless you untick it) brings every WAV to the same loudness; off, a sample keeps its own level.
 - **FX:** the project's effects (TAPE, GRAIN, DELAY, SPACE, MASTER, DRIVE), each track's filter TYPE and POS, and each track's five sends (MIXER 1), live: **READ FROM FM-1**, then every move plays on the FM-1 at once.
 - **SETTINGS:** MIDI CHANNEL, CLOCK, LATCH (FROM SOUND / ALWAYS OFF) and VELOCITY (OFF / ON), read from the FM-1 and written back (the rest of the settings stay as they are).
+- **SEQUENCER:** the four tracks' patterns, step by step, and (GR!MM 3.0) the **SONG** chain: up to 16 blocks, each a slot A–D and its REPEATS, with the MODE (OFF, SONG, LOOP). **READ FROM FM-1** shows what the FM-1 has, **SEND TO FM-1** applies it at once (not while the FM-1 plays). Older firmware says NEEDS GR!MM 3.0.
 - **BACKUP:** one file with all your sounds, slots A–D, settings and the four sample slots, and a restore that makes a backup of what's there first. A restore puts the samples back too; a slot that already holds the same sample isn't written again, and a slot that was empty in the backup is emptied. Backups from GR!MM 1.0 (they have no samples) restore too and leave your samples as they are.
 
 The FM-1 only writes to its memory (store, upload, restore) while the sequencer is stopped and nothing sounds; the editor tells you when to wait. Nothing is written without you pressing a button.

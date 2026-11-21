@@ -1,20 +1,68 @@
-# GR!MM 3.0: release notes (a draft, filled in as the work goes)
+GR!MM 3.0: three looks, a LEVELS page, a metronome, a scale for every track, a stronger song mode, and saves without a pop
+for the dark ambient, dungeon synth and deathdream firmware for the M-VAVE FM-1.
 
-A new list: GR!MM 2.0's notes are `build/release-2.0/RELEASE-NOTES.md`. Only what has been added to it so far is here.
+**Install:** pick GR!MM on the [FM-1 Firmware Hub](https://thefirmwarehub.com/) in Chrome or Edge, or download
+`grimm.fwsc` below and install it with `py tools\fm1_install.py grimm.fwsc`. Your sounds, slots, settings, MIDI LEARN
+links and samples are kept. Installing firmware is at your own risk; the hub's Rescue page brings a stuck FM-1 back.
+
+**Try it first:** the [demo](https://grimmbient.github.io/grimm/) runs the same firmware in your browser. The
+[editor](https://grimmbient.github.io/grimm/editor.html) edits sounds live, sets the effects and the song chain, loads
+samples and makes backups.
 
 New:
 
-- **GENERATE is saved:** each track's GENERATE (on or off, MODE DRIFT / PULSE / STORM, OCTAVE, RANGE) is kept by the autosave with the project: at power-on a track that was generating starts generating by itself. NEW and projects saved before 3.0 load with GENERATE off, DRIFT, OCTAVE 0, RANGE 2 OCT. Undo (EDIT + OCT−) takes it back with the other project settings. The saves keep their sizes: the settings sit in spare bits of the FM patches.
-- **The eye looks at the track you work on (EYE theme):** on HOME, when you turn a track's VOLUME (KNOB 1, or a MIDI-learned CC for it) or select another track (ALGORITHM), the eye's pupil glides, a step at a time, to that track's candle (T1 far left to T4 far right, a little down), holds there about 2 seconds after the last change, then goes back to its own animation the same way. Blinks carry on meanwhile and a dozing eye wakes. A volume changed on another page, or a project or slot coming in, does not count. BRUTAL and MINIMAL have no eye on HOME and are unchanged.
-- **Song mode never restarts a track:** a pass's end and a step's REPEATS used to put every track back to step 1, which cut the shorter tracks (or those at a faster DIVISION) in the middle of their pattern when tracks of one slot had different lengths or divisions (T1 at 1/16 and T3 at 1/8T, 64 steps each: T1 was cut at its step 22 at every pass end). Now every track runs free: it goes back to step 1 only by its own wrap at its own length, or by PLAY or a MIDI START. A pass is still the longest pattern's length; the song only counts them to know when the next chain step is due. At the next chain step, or a slot recalled while playing, the new slot's patterns come in with each track keeping its place, wrapped into its new length. (Songs whose tracks divide evenly into the longest one, 16 and 64 steps at one DIVISION, sound as before except that a track now never restarts at a pass's end: they were at step 1 there anyway.)
-- **MODE back to SONG mid-play: the chain carries on:** turning the song MODE to OFF while it plays used to lose the chain for good (the slot played on, and turning MODE back to SONG started nothing until the next PLAY). Now the chain keeps its place while MODE is OFF (the step, its passes left, how far into the pass) and resumes from there when MODE is back on SONG or SONG LOOP, so the song ends at its time plus the time spent in OFF. A slot recalled meanwhile does not matter: the chain resumes at its step and moves on at the next pass end. After STOP the place is gone as before: PLAY starts the song from step 1.
-- **FREEZE off no longer stops the cloud at once:** letting FREEZE go (FX layer, F3) cut the cloud within about 0.3 seconds (the ring started recording again and the grains, which read the newest part of it, found only silence). Now the cloud fades out over 0.8 seconds with the ring still held, with no step in the sound, and what it has put into SPACE rings on by SPACE's SIZE and MIX; with SPACE at MIX 0 it fades to silence. GRAIN records again once the fade is out (the old frozen sound is not heard again); FREEZE again inside the fade brings the cloud back. The cloud still goes to the output and to SPACE only: DELAY gets only the tracks' DLY sends, as before.
-- **SAVE's GENERATE page:** a third SAVE page (after SOUNDS and PROJECTS) with four generative slots A–D, each the four tracks' GENERATE and nothing else. Laid out and used like PROJECTS: SLOT, ACTION (LOAD, SAVE, ERASE), OCT+ confirms, OCT− backs out; the header says `GEN A SAVED`, `GEN B LOADED`, `GEN C EMPTY`. SAVE writes at once, also while tracks generate and the sequencer plays (a ~50 ms fade around the flash write); LOAD applies at once. The slots are kept with the settings, survive updates, and are separate from the project slots: recalling a project slot (PROJECTS LOAD, SAVE held + F3–B3, a song step) leaves every track's GENERATE as it is.
-- **A project slot saved by hand now says when it waits:** while the sequencer plays or a track generates, a slot saved with SAVE is in the FM-1 at once but is written to the flash only when everything is silent. The header shows `A: SAVES WHEN SILENT` or `A: SAVES ON STOP`, then `SAVING WHEN SILENT` or `SAVING ON STOP` until it is written (before, it said nothing after two seconds). A slot saved by hand is also written as soon as the hands rest 2.5 s, no longer up to 20 s after the last autosave.
-- **FX LOCK:** hold FX and press OCT− and the FX layer stays open without holding FX: the white keys' tricks, GENERATE's black keys and FREEZE all work as if FX were held, the PERFORM screen stays up and the FX light blinks slowly. The keys play no notes while it is locked. HOME unlocks it and opens HOME. Holding FX works as before. Never saved: off at power-on.
+**Looks**
+
+- **Three themes** (SYSTEM 3: THEME): **EYE**, GR!MM's own pixel-art look as before; **BRUTAL**, black, red and concrete with hard edges; **MINIMAL**, black and grey with one amber accent and thin lines. Every page, the start-up screen and the header messages are drawn in all three, and the pages work the same in every theme. MINIMAL has a **GLOW** switch (SYSTEM 3, KNOB 4). The theme is saved with the settings
+- **The eye follows you** (EYE theme): turn a track's VOLUME or pick another track and the eye on HOME looks at that track's candle for a couple of seconds, then goes back to looking about
+
+**Mixing**
+
+- **LEVELS page** (HOME's fourth page): the four knobs are the four tracks' LEVEL, so you can balance all of them at once, each with a live meter beside it
+- **Level meters change colour with the volume**, in each theme's own colours. On LEVELS: green is safe, yellow means the four tracks could not all play this loud, red is where the output limiter starts to work
+- **DRIVE is a send effect** now, like GRAIN, DELAY and SPACE: a track's DRIVE send (MIXER 1) says how much of it goes into the drive, and the DRIVE page (AMOUNT, TYPE, TONE, MIX) says what you hear of it. Raise one track's send to drive just that track. Old projects load as they are, but DRIVE sounds different in them: a DRIVE page above 0 with every send at 0 used to drive the whole mix and is now silent until a send goes up; sends up with AMOUNT at 0 are now silent; MIX is the return level, no longer a blend of the whole mix
+
+**Playing**
+
+- **CLICK, a metronome:** hold SEQ and press F#3. A click on every beat, a higher one on beat 1, following the tempo or the MIDI clock. It uses no voice, is never recorded, and is off at power-on
+- **SCALE MODE MIX / SOLO** (SCALE page, KNOB 4): MIX is as before, one ROOT and SCALE for every track. In SOLO each track has its own ROOT and SCALE (or none), so one track can stay in one key while the others play in another. Saved with the project, the slots and undo
+- **Chord mode is always visible:** the SEL light is lit while the selected track's chord mode is on and blinks slowly while the SCALE or CHORD page is open; HOME shows a small **CHD** under every track in chord mode
+- **Chords stay whole:** a chord is no longer cut down to one note by other tracks' fading notes
+- **VOICES FULL / NOTE TAKEN:** when the six voices run out, the header says so; SYSTEM 2 shows how many voices are in use
+- **Key lights after an octave change** are right: a lit key pressed again switches its own note off, and a latched note at another octave blinks
+
+**Generate and perform**
+
+- **GENERATE is saved with the project:** a track that was generating starts generating by itself at power-on. Projects from before 3.0 load with GENERATE off
+- **Four generative slots** (SAVE, third page) keep and recall each track's GENERATE on its own, apart from the project slots. Saving is instant, even while everything plays
+- **FX LOCK:** hold FX and press OCT− and the FX layer stays open without holding FX (the FX light blinks slowly); HOME unlocks it
+- **FREEZE off fades the cloud out** over 0.8 seconds instead of cutting it, and what it fed SPACE rings on
+
+**Song mode**
+
+- **The song never restarts a track:** a pass's end and a step's REPEATS used to put every track back to step 1, which cut shorter tracks (or tracks at a faster DIVISION) in the middle of their pattern. Now every track runs free and wraps only at its own length
+- **MODE back to SONG while it plays carries on** where the chain was, instead of losing it
+- **The editor's SEQUENCER section has the song chain:** read it from the FM-1, change it and send it back, with the MODE
+
+**Saving and the newer flash chip**
+
+- **Saves without a pop:** the autosave, SOUNDS saves and the settings' save wait until the output (after all the effects) has been quiet for a second, or go ahead 60 seconds after you stop touching things. A save that has to happen while something sounds fades the sound out and back in around the write (a short dip, no pop), and the header says SAVING. A slot saved by hand says when it waits (`SAVES WHEN SILENT`, `SAVES ON STOP`)
+- **The newer FM-1 flash chip (UC25HQ80) is supported**, next to the original: the app, the USB rescue and the update loader accept both. A slow or busy flash chip no longer hangs the FM-1: it waits longer, then resets the chip and restarts
+
+Fixed (also in 2.0):
+
+- A VA sound at a very low cutoff could carry a steady DC offset that DRIVE turned into a crumbling bass; the filter is clean now
 
 Good to know:
 
-- A 3.0 project saved with GENERATE on or changed loads in a firmware before 3.0 with two FM operators' values raised on that track (only an FM track plays them).
-- Slots saved by an earlier 3.0 test build (V3.0-d97f1) carry GENERATE bits that are ignored now; saving the slot again clears them.
-- The generative slots are not part of the editor's backups.
+- A 3.0 project saved with GENERATE on loads in a firmware before 3.0 with two FM operators' values raised on that track (only an FM track plays them)
+- The generative slots are not part of the editor's backups
+- TRS MIDI IN works as in 2.0. TRS-to-DIN adapters come in different wirings, and which one the FM-1's jack needs is still being tested; if nothing arrives, try another adapter
+
+The [manual](https://github.com/GRiMMBIENT/grimm/blob/main/MANUAL.md) starts with what's new and explains every page
+and combo.
+
+Package identity: `FM-1_966`. Free software under GPL-3.0; `LICENSE`, `LICENSING.md` and `LICENSES.zip` are attached.
+Built on Dinghy (zvenson), Felucca (Leo Kuroshita, Hügelton Instruments) and SLOOP (isod89). The choir wavetables are
+made from VocalSet (Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, Northwestern University,
+https://doi.org/10.5281/zenodo.1442513), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).

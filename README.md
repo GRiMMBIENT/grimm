@@ -1,8 +1,8 @@
-# GR!MM V2.0
+# GR!MM V3.0
 
 **Dark ambient, dungeon synth and deathdream firmware for the M-VAVE FM-1.**
 
-**V2.0 is out:** real recorded choirs, tracks that play by themselves (GENERATE), GLIDE, a master filter, four kinds of distortion, tape and drive per track, and MIDI clock in and out. [What's new](MANUAL.md#whats-new-in-20) · [Download](https://github.com/GRiMMBIENT/grimm/releases/tag/v2.0)
+**V3.0 is out:** three looks for the screen (EYE, BRUTAL, MINIMAL), a LEVELS page, a metronome, a scale for every track (SCALE MODE SOLO), DRIVE as a send effect, GENERATE saved with the project and four generative slots, FX LOCK, a song mode that never restarts a track, saves without a pop, and support for the newer FM-1 flash chip. [What's new](MANUAL.md#whats-new-in-30) · [Download](https://github.com/GRiMMBIENT/grimm/releases/tag/v3.0)
 
 **[The GR!MM hub](https://grimmbient.github.io/grimm/hub.html)**: install, manual and links.
 
@@ -11,7 +11,7 @@
 
 ![GR!MM on the FM-1: the HOME screen](docs/screens/home.png)
 
-GR!MM turns the FM-1 into a four-track drone and atmosphere machine: seven sound sources (with real recorded choirs), long dark effects, a 64-step sequencer per track, tracks that can play by themselves, one-key chords, an arpeggiator, song mode and live performance tricks. Everything is drawn in a pixel-brutalist style, with an eye that watches the music and candles that burn with each track.
+GR!MM turns the FM-1 into a four-track drone and atmosphere machine: seven sound sources (with real recorded choirs), long dark effects, a 64-step sequencer per track, tracks that can play by themselves, one-key chords, an arpeggiator, song mode and live performance tricks. Everything is drawn in a pixel-brutalist style, with an eye that watches the music and candles that burn with each track (or switch to the BRUTAL or MINIMAL look).
 
 Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-VAVE. **Install at your own risk.**
 
@@ -28,11 +28,13 @@ Free and open source (GPL-3.0). Unofficial firmware, not made or endorsed by M-V
 - **Mixer:** level, delay, reverb, tape, grain and drive per track
 - **Per track:** envelope, LFO, a low-, high- or band-pass filter (before or after the effect sends), scale snapping, one-key chords, arpeggiator, latch for drones
 - **Sequencer:** 64 steps per track, chance, ratchets, note lengths, step locks, chord steps, tools (random, mutate, shift, double, copy/paste)
-- **Song mode:** four slots A–D, chained by hand or recorded live
+- **Song mode:** four slots A–D, chained by hand, recorded live or set in the editor; every track runs free through the chain
 - **Performance layer:** freeze, reverb and echo throws, tape stop, reverse, filter sweeps, stutter
 - **GENERATE:** each track can play by itself, always in key (DRIFT, PULSE, STORM), following the tempo or a MIDI clock
 - **Autosave:** the FM-1 comes back exactly as you left it
 - **MIDI:** in and out over USB, MIDI in on the TRS jack, MIDI clock in (USB or TRS) and out (USB), MIDI learn, sequencer and arp out; the FM-1 is also a USB audio input for your computer
+- **Three looks:** EYE (the pixel-art eye and candles), BRUTAL (black, red, concrete) and MINIMAL (black, grey, amber), chosen in SYSTEM 3
+- **LEVELS page** with a live meter per track, a **CLICK** metronome, **SCALE MODE SOLO** (a scale of its own for every track) and **FX LOCK**
 - **Battery level** in the HOME header
 
 ## Install
@@ -55,8 +57,8 @@ Your sounds, slots A–D, settings and samples stay on the FM-1 when you update.
 
 ## Learn it
 
-- **[The manual](MANUAL.md)**: every button, page, knob and combo, in plain English ([what's new in 2.0](MANUAL.md#whats-new-in-20)).
-- **[The manual as a PDF](https://grimmbient.github.io/grimm/GRIMM-V2.0-manual.pdf)**: the same manual with every screen, to print or keep offline.
+- **[The manual](MANUAL.md)**: every button, page, knob and combo, in plain English ([what's new in 3.0](MANUAL.md#whats-new-in-30)).
+- **[The manual as a PDF](https://grimmbient.github.io/grimm/GRIMM-V3.0-manual.pdf)**: the same manual with every screen, to print or keep offline.
 - **Quick start:** switch on, wait for the eye to open. Turn **ALGORITHM** to pick a track, turn **PRESETS** to pick a sound, play the keys. Hold **SEL** for one-key chords. Press **FX** for the effects.
 
 ## The editor and the web emulator
@@ -115,7 +117,7 @@ GR!MM stands on the shoulders of other people's open work. Full details and lice
 
 See [docs/BUILDING.md](docs/BUILDING.md).
 
-Looking for the old version? GR!MM V1.0 is still on the [releases page](https://github.com/GRiMMBIENT/grimm/releases/tag/v1.0).
+Looking for an old version? GR!MM V2.0 and V1.0 are still on the [releases page](https://github.com/GRiMMBIENT/grimm/releases).
 
 ## Licence
 
