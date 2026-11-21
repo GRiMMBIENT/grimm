@@ -5,7 +5,7 @@ for the dark ambient, dungeon synth and deathdream firmware for the M-VAVE FM-1.
 `grimm.fwsc` below and install it with `py tools\fm1_install.py grimm.fwsc`. Your sounds, slots, settings, MIDI LEARN
 links and samples are kept. Installing firmware is at your own risk; the hub's Rescue page brings a stuck FM-1 back.
 
-**Try it first:** the [demo](https://grimmbient.github.io/grimm/) runs the same firmware in your browser. The
+**Try it first:** the [web emulator](https://grimmbient.github.io/grimm/) runs the same firmware in your browser. The
 [editor](https://grimmbient.github.io/grimm/editor.html) edits sounds live, sets the effects and the song chain, loads
 samples and makes backups.
 

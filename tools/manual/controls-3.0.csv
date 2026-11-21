@@ -1,0 +1,283 @@
+﻿Button / Page / Page order,Control,Name on screen,What it does,Range / options,Default,Saved where,Only on,New in 3.0
+EDIT / SOUND / 1,KNOB 1,WAVE,Oscillator shape.,SAW / SQR / SUPER (supersaw),SAW,sound + project,VA tracks,no
+EDIT / SOUND / 1,KNOB 2,DTUNE,Detune between the oscillators (supersaw: its spread).,0-100 % (0-127),8 % (10),sound + project,VA tracks,no
+EDIT / SOUND / 1,KNOB 3,CUTOFF,The VA source's own low-pass filter.,0-100 %,71 % (90),sound + project,VA tracks,no
+EDIT / SOUND / 1,KNOB 4,RES,That filter's resonance.,0-100 %,24 % (30),sound + project,VA tracks,no
+EDIT / SOUND / 1,KNOB 1,PATCH,Loads a built-in patch into the track's own FM patch (undoable).,BELL / ORGAN / SOFT PAD / REED,BELL,sound + project,FM tracks,no
+EDIT / SOUND / 1,KNOB 2,BRIGHT,Brighter or darker than the patch as made.,-64 to +64 (slab 0-100 %),0 (slab 50 %),sound + project,FM tracks,no
+EDIT / SOUND / 1,KNOB 3,DEC,Shorter or longer decays than the patch as made.,-64 to +64 (slab 0-100 %),0 (slab 50 %),sound + project,FM tracks,no
+EDIT / SOUND / 1,KNOB 4,DTUNE,Detunes the operators against each other.,0-127 (slab 0-100 %),16 % (20),sound + project,FM tracks,no
+EDIT / SOUND / 1,KNOB 1,SLOT,Which of the four sample slots plays (its name in the picture).,"1-4 (factory: URCHIN, LEAVE, NIKOLAI, M-SOFT)",1,sound + project,SAMPLE tracks,no
+EDIT / SOUND / 1,KNOB 2,START,Where in the sample the loop starts.,0-100 %,0 %,sound + project,SAMPLE tracks,no
+EDIT / SOUND / 1,KNOB 3,LENGTH,The loop's length.,"a few ms to the whole sample, in seconds",the whole sample,sound + project,SAMPLE tracks,no
+EDIT / SOUND / 1,KNOB 4,REV,Plays the loop backwards.,OFF / ON,OFF,sound + project,SAMPLE tracks,no
+EDIT / SOUND / 1,KNOB 1,VOWEL,Morphs through the vowels.,"A, A-E, E ... O-U, U",A,sound + project,VOICE tracks,no
+EDIT / SOUND / 1,KNOB 2,SHIFT,"Formant shift; on a choir TYPE the singers' spread (-12 unison, +12 twice as wide).",-12 to +12,0,sound + project,VOICE tracks,no
+EDIT / SOUND / 1,KNOB 3,BUZZ,The tone: dark and soft to open and bright.,0-100 %,50 %,sound + project,VOICE tracks,no
+EDIT / SOUND / 1,KNOB 4,BREATH,"Breath noise (on a choir, a whisper at the top).",0-100 %,8 %,sound + project,VOICE tracks,no
+EDIT / SOUND / 1,KNOB 1,BARS,Drawbar registration.,"FLUTE, MELLO, HOLLW, SMOOT, 3BAR, BLUES, GOSPL, ROCK, TOPS, CLARI, REED, STRNG, CHAPL, BRITE, BASS, FULL",3BAR,sound + project,WHEEL tracks,no
+EDIT / SOUND / 1,KNOB 2,PERC,Percussion harmonic.,"OFF, 2ND, 3RD, 2SOFT, 3SOFT, 2SLOW, 3SLOW",OFF,sound + project,WHEEL tracks,no
+EDIT / SOUND / 1,KNOB 3,CLICK,Key click.,0-100 %,31 %,sound + project,WHEEL tracks,no
+EDIT / SOUND / 1,KNOB 4,DRIVE,Organ overdrive.,0-100 %,0 %,sound + project,WHEEL tracks,no
+EDIT / SOUND / 1,KNOB 1,MODEL,The physical model.,MODAL / STRING / MEMB (membrane) / SYMP (sympathetic),MODAL,sound + project,PHYS tracks,no
+EDIT / SOUND / 1,KNOB 2,STRUCT (MEMBRANE: HARM; SYMPATH: CHORD),The model's structure (MODAL: harmonic to inharmonic; STRING: buzzy to stiff; MEMBRANE: ideal to tuned head; SYMPATH: the sympathetic strings' chord).,"0-100 %; SYMPATH: OCT, 5TH, 4TH, MAJ, MIN, SUS, 7TH, ROOT",50 %,sound + project,PHYS tracks,no
+EDIT / SOUND / 1,KNOB 3,DAMP,How long it rings.,0-100 %,63 %,sound + project,PHYS tracks,no
+EDIT / SOUND / 1,KNOB 4,BOW (MEMBRANE: BEND; SYMPATH: BUZZ),"Excitation: 0 struck/plucked, up bowed by tiny hits or noise (MEMBRANE: pitch drop; SYMPATH: bridge buzz).",0-100 % (0: STRUCK),50 %,sound + project,PHYS tracks,no
+EDIT / SOUND / 1,KNOB 1,WAVE,Line 1's phase-distortion wave.,"SAW, SQR, PLS, DSIN, SPLS, RSAW, RTRI, RTRP",SAW,sound + project,PHASE tracks,no
+EDIT / SOUND / 1,KNOB 2,WAVE2,A second wave every other cycle.,"- (none), SAW ... RTRP",-,sound + project,PHASE tracks,no
+EDIT / SOUND / 1,KNOB 3,DCW,"The bend: a sine at 0, the full wave at the top.",0-100 %,47 % (60),sound + project,PHASE tracks,no
+EDIT / SOUND / 1,KNOB 4,DTUNE,"Brings in line 2, this many cents up (0: one line).",0-127 cents (slab 0-100 %),0 (OFF),sound + project,PHASE tracks,no
+EDIT / SOURCE / 2 (FM tracks: 4),KNOB 1,SOURCE,"The track's sound source; its notes fade over, each source's settings are kept.","VA, FM, SAMPLE, VOICE, WHEEL, PHYS, PHASE",VA,sound + project,,no
+EDIT / SOURCE / 2,KNOB 2,LATCH,"OFF: a note sounds while held. ON: a key starts its note, again stops it.",OFF / ON,OFF,sound + project (SYSTEM 3's LATCH may override on load),,no
+EDIT / SOURCE / 2,KNOB 3,TYPE,"VOICE's type: one synthesized voice, or a choir of six real singers a note.",SOLO / GREG (GREGORIAN) / NUNS / CATHED (CATHEDRAL),SOLO,sound + project,VOICE tracks (else '-'),no
+EDIT / SOURCE / 2,KNOB 4,GLIDE,Portamento: each note slides from the track's last note.,"OFF, 10 MS - 2.5 S",OFF,sound + project,,no
+EDIT / FM ALGO / 2,KNOB 1,ALGO,"The FM algorithm (the operators' wiring, drawn).",01-32,05 (from BELL),sound + project,FM tracks,no
+EDIT / FM ALGO / 2,KNOB 2,FDBK,Operator feedback.,0-7,from the PATCH,sound + project,FM tracks,no
+EDIT / FM ALGO / 2,KNOB 3,OP,Picks the operator that FINE and the FM OP page edit.,1-6,1,not saved,FM tracks,no
+EDIT / FM ALGO / 2,KNOB 4,FINE,The selected operator's fine ratio.,1.00-1.99 x the ratio,from the PATCH,sound + project,FM tracks,no
+EDIT / FM OP / 3,KNOB 1,RATIO,The selected operator's frequency ratio.,0.50-31.0,from the PATCH,sound + project,FM tracks,no
+EDIT / FM OP / 3,KNOB 2,LEVEL,Its output level.,0-99,from the PATCH,sound + project,FM tracks,no
+EDIT / FM OP / 3,KNOB 3,ATK,Its envelope attack.,0-99,from the PATCH,sound + project,FM tracks,no
+EDIT / FM OP / 3,KNOB 4,DEC,Its envelope decay.,0-99,from the PATCH,sound + project,FM tracks,no
+EDIT / LINE 2 / 3,KNOB 1,WAVE,"Line 2's own wave (SAME: line 1's, WAVE2 too); brings line 2 in.","SAME, SAW, SQR, PLS, DSIN, SPLS, RSAW, RTRI, RTRP",SAME,sound + project,PHASE tracks,no
+EDIT / LINE 2 / 3,KNOB 2,DCW,Line 2's own bend (SAME: line 1's DCW); brings line 2 in.,"SAME, 1-100 %",SAME,sound + project,PHASE tracks,no
+EDIT / LINE 2 / 3,KNOB 3,RING,Line 1 x line 2 (ring modulation) instead of their mix.,OFF / ON,OFF,sound + project,PHASE tracks,no
+EDIT / LINE 2 / 3,KNOB 4,NOISE,Noise roughens line 2; brings line 2 in.,OFF / ON,OFF,sound + project,PHASE tracks,no
+EDIT / PHASE ENV / 4,KNOB 1,DCW (DCW ENV),How much more bend each note starts with (decays back).,"OFF, 1-100 %",OFF,sound + project,PHASE tracks,no
+EDIT / PHASE ENV / 4,KNOB 2,D DEC (DCW DECAY),How fast the DCW envelope falls back.,10 MS - 9.7 S,10 MS,sound + project,PHASE tracks,no
+EDIT / PHASE ENV / 4,KNOB 3,PITCH (PITCH ENV),Each note starts this many semitones away and slides back.,-64ST ... OFF ... +63ST,OFF,sound + project,PHASE tracks,no
+EDIT / PHASE ENV / 4,KNOB 4,P DEC (PITCH DECAY),How fast the pitch envelope slides back.,10 MS - 9.7 S,10 MS,sound + project,PHASE tracks,no
+EDIT (button),tap,EDIT,"Opens SOUND, then the next page each tap (FM: SOUND, FM ALGO, FM OP, SOURCE; PHASE: SOUND, SOURCE, LINE 2, PHASE ENV; others: SOUND, SOURCE). Page changes on release.",,,,,no
+ENV / ENV / 1,KNOB 1,ATK,Attack time.,1 MS - 9.6 S,5 MS,sound + project,,no
+ENV / ENV / 1,KNOB 2,DEC,Decay time to SUSTAIN.,10 MS - 9.7 S,1.0 S,sound + project,,no
+ENV / ENV / 1,KNOB 3,SUS,Sustain level.,0-100 %,100 %,sound + project,,no
+ENV / ENV / 1,KNOB 4,REL,Release time.,10 MS - 19 S,2.0 S,sound + project,,no
+LFO / LFO / 1,KNOB 1,RATE,"LFO speed (free-running, never restarts).",60 S a cycle - 20.0 HZ,1.7 S,sound + project,,no
+LFO / LFO / 1,KNOB 2,DEPTH,LFO amount (0 = off).,0-100,0,sound + project,,no
+LFO / LFO / 1,KNOB 3,DEST,What it moves.,"PITCH, VOLUME, PAN, the source's four knobs by name, REV SEND, GRAIN SEND, TRK CUTOFF",PITCH,sound + project,,no
+LFO / LFO / 1,KNOB 4,SHAPE,LFO wave.,"SIN, TRI, SAWUP, SAWDN, SQR, RND, DRIFT",SIN,sound + project,,no
+SEL / SCALE / 1,KNOB 1,ROOT,The scale's root (MIX: all tracks; SOLO: the selected track's own).,C ... B,C,project (autosave only; slots A-D share it),,yes
+SEL / SCALE / 1,KNOB 2,SCALE,"Keys, MIDI in and recording snap to it; GRID's NOTE steps through it (MIX: all tracks; SOLO: the selected track's own; OFF on a SOLO track = it plays exactly its notes).","OFF (chromatic), MINOR, MAJOR, DORIAN, PHRYG, LYDIAN, MIXO, LOCRIA, HARMIN, PHRDOM, HUNGMI, DBLHAR, MINPEN, MAJPEN",OFF,project (autosave only; slots A-D share it),,yes
+SEL / SCALE / 1,KNOB 4,MODE,MIX: every track follows the one ROOT and SCALE. SOLO: every track has its own (KNOB 1-2 show the selected track's; the header says SCALE SOLO). The first switch to SOLO copies the shared scale to every track that has none.,MIX / SOLO,MIX,"project (own scales: project, slots A-D, undo)",,yes
+SEL / CHORD / 2,KNOB 1,CHORD (CHORD TYPE),The chord a key plays in chord mode.,"SCALE (in key), MIN, MAJ, SUS2, SUS4, FIFTH, MIN7, MAJ7, DIM, ADD9, CLUSTR",SCALE,sound + project,,no
+SEL / CHORD / 2,KNOB 2,VOICNG (VOICING),How the chord is spread.,"CLOSE, OPEN, SPREAD, +OCT, DROP",CLOSE,sound + project,,no
+SEL (button),tap,SEL,"SCALE, then CHORD. Page changes on release.",,,,,no
+SEL (button),"hold ~0.6 s, let go",header CHORD ON / CHORD OFF,The selected track's chord mode on/off (no page change; not if a knob or OCT was used while held). The SEL light shows it (see lights).,OFF / ON,OFF,sound + project,,yes
+GLO / SONG / 1,KNOB 1,SECT,Which chain step the other knobs edit.,01-16,01,project (autosave only; slots A-D share it),,no
+GLO / SONG / 1,KNOB 2,PATT,"That step's slot, or the chain's END.","A, B, C, D, END",END,project (autosave only; slots A-D share it),,no
+GLO / SONG / 1,KNOB 3,REPEAT,How many times that step plays.,01-16,01,project (autosave only; slots A-D share it),,no
+GLO / SONG / 1,KNOB 4,MODE,OFF: PLAY loops the slot; SONG: the chain once; LOOP: the chain repeats. MODE back to SONG or LOOP while it plays: the chain carries on where it was.,OFF / SONG / LOOP (SONG LOOP),OFF,project (autosave only; slots A-D share it),,yes
+GLO / SONG / 1,"a pass, REPEATS",,A pass is the longest pattern's length; the song only counts passes for the next chain step. It never restarts a track: each track wraps at its own length (only PLAY or a MIDI START set it to step 1). At the next chain step the new slot's patterns come in with each track keeping its place.,,,,,yes
+GLO (button),tap,GLO,Opens SONG. Page changes on release.,,,,,no
+GLO (held),"+ white keys F3, G3, A3, B3",,Mute / unmute T1-T4 (no page change).,on / off,off,project (autosave only; slots A-D share it),,no
+GLO (held),"+ white keys C4, D4, E4, F4",,Solo / unsolo T1-T4.,on / off,off,project (autosave only; slots A-D share it),,no
+HOME / HOME / 1,KNOB 1,VOLUME (slabs show T1-T4 LEVEL),The selected track's LEVEL (header says T1 VOL 079).,0-100 %,79 % (100),project (slots A-D + autosave),,no
+HOME / HOME / 1,KNOB 2,CUTOFF,The track filter's cutoff (MIXER 2's TYPE; open = bypassed).,LP 30 Hz ... OPEN,OPEN,project (slots A-D + autosave),,no
+HOME / HOME / 1,KNOB 3,RESONANCE,The track filter's resonance.,0-100 %,0 %,project (slots A-D + autosave),,no
+HOME / HOME / 1,KNOB 4,FX,"Scales all five of the track's sends (DLY, REV, TAPE, GRAIN, DRIVE) together.",0-200 %,100 %,project (slots A-D + autosave),,no
+HOME / HOME / 1,tag under a track's name,CHD,A small red CHD under the track's name: its chord mode is on (above CUT or DRY when those show too).,,,,,yes
+HOME / HOME / 1,KNOB 1 or ALGORITHM,the eye (EYE theme),"The eye's pupil glides to the track's candle (T1 far left to T4 far right), stays about 2 s, then goes back to looking about. Only in the EYE theme.",,,not saved,EYE theme,yes
+HOME / HOME / 1,SELECT,header > 120,The tempo (not while following a MIDI clock: header EXT).,20-300 BPM,120,project (autosave only; slots A-D share it),,no
+HOME / MIXER 1 / 2,SELECT,tile outline,Picks the tile KNOB 1 sets.,"LEVEL, DELAY, REVERB, TAPE, GRAIN, DRIVE",LEVEL,not saved,,no
+HOME / MIXER 1 / 2,KNOB 1 (tile LEVEL),LEVEL,"The track's level (the bar is a live meter, its colour follows the level; a notch marks the setting).",0-100 %,79 % (100),project (slots A-D + autosave),,yes
+HOME / MIXER 1 / 2,KNOB 1 (tile DELAY),DELAY,Send to DELAY.,0-100 %,0 %,project (slots A-D + autosave),,no
+HOME / MIXER 1 / 2,KNOB 1 (tile REVERB),REVERB,Send to SPACE.,0-100 %,79 % (100),project (slots A-D + autosave),,no
+HOME / MIXER 1 / 2,KNOB 1 (tile TAPE),TAPE,"Send through a tape of its own (TAPE page's WOW, SATURATION, TONE), back in the middle.",0-100 %,0 %,project (slots A-D + autosave),,no
+HOME / MIXER 1 / 2,KNOB 1 (tile GRAIN),GRAIN,Send to GRAIN.,0-100 %,0 %,project (slots A-D + autosave),,no
+HOME / MIXER 1 / 2,KNOB 1 (tile DRIVE),DRIVE,"Send into the DRIVE (a send effect like GRAIN): how much of this track goes into the drive. What is heard is the DRIVE page's AMOUNT, TYPE, TONE and MIX; the driven sound joins the mix in the middle.",0-100 %,0 %,project (slots A-D + autosave),,yes
+HOME / MIXER 1 / 2,KNOB 2-4,,Nothing.,,,,,no
+HOME / MIXER 2 / 3,KNOB 1,PAN,The track's pan.,L64 ... C ... R63,C,project (slots A-D + autosave),,no
+HOME / MIXER 2 / 3,KNOB 2,TYPE,The track filter's type.,LP / HP / BP,LP,project (slots A-D + autosave),,no
+HOME / MIXER 2 / 3,KNOB 3,POS,PRE: the sends hear the filtered sound; POST: only the dry sound is filtered.,PRE / POST,PRE,project (slots A-D + autosave),,no
+HOME / LEVELS / 4,KNOB 1,T1,T1's LEVEL (the same value as HOME's VOLUME and MIXER 1's LEVEL). The header says T1 VOL 079.,0-100 %,79 % (100),project (slots A-D + autosave),,yes
+HOME / LEVELS / 4,KNOB 2,T2,T2's LEVEL (the same value as HOME's VOLUME and MIXER 1's LEVEL). The header says T2 VOL 079.,0-100 %,79 % (100),project (slots A-D + autosave),,yes
+HOME / LEVELS / 4,KNOB 3,T3,T3's LEVEL (the same value as HOME's VOLUME and MIXER 1's LEVEL). The header says T3 VOL 079.,0-100 %,79 % (100),project (slots A-D + autosave),,yes
+HOME / LEVELS / 4,KNOB 4,T4,T4's LEVEL (the same value as HOME's VOLUME and MIXER 1's LEVEL). The header says T4 VOL 079.,0-100 %,79 % (100),project (slots A-D + autosave),,yes
+HOME / LEVELS / 4,the meters,,"Beside each LEVEL bar, a live meter of what the track adds to the mix (after its LEVEL, PAN, filter and TAPE and DRIVE sends). Green: all four tracks could play this loud without the output limiter; yellow: they could not all; red: the limiter starts to work.",,,not saved,,yes
+HOME (button),tap,HOME,"HOME, MIXER 1, MIXER 2, LEVELS. Page changes on release. On a SYSTEM page: SYSTEM, SYSTEM 2, SYSTEM 3, SYSTEM.",,,,,yes
+HOME (held),hold ~0.6 s,SYSTEM,Opens SYSTEM.,,,,,no
+HOME / SYSTEM / hold,KNOB 1,COLOUR,The accent colour everywhere.,"RED, AMBER, TEAL, VIOLET",RED,settings,,no
+HOME / SYSTEM / hold,KNOB 2,MIDI (MIDI CHANNEL),Which MIDI channels play which track (in and out).,"1-4 ... 13-16 (T1-T4 on 4 channels), ALL (ALL > SEL), CH1>S ... CH16>S (one channel, the selected track)",1-4,settings,,no
+HOME / SYSTEM / hold,KNOB 3,TUNE,"Master tuning, every source.",-50 ... +50 cents,+00,settings,,no
+HOME / SYSTEM / hold,KNOB 4,SCREEN (SCREEN OFF),Darkens the screen after this long untouched; the first touch only wakes it.,"NVR (never), 1M, 5M, 15M, 30M",NVR,settings,,no
+HOME / SYSTEM 2 / hold + HOME,KNOB 1,LEARN (MIDI LEARN),"LEARN: turn a knob, then move a CC to link them (32 at most); CLEAR ALL + OCT+: every link gone.",OFF / LEARN / CLEAR,OFF,settings (the links),,no
+HOME / SYSTEM 2 / hold + HOME,KNOB 2,SEQOUT (SEQ MIDI OUT),"Sends the sequencer's, arp's and GENERATE's notes out over USB on each track's channel.",OFF / ON,OFF,settings,,no
+HOME / SYSTEM 2 / hold + HOME,KNOB 3,SAMPLE (SAMPLES),RESTORE + OCT+ writes the four factory samples back; OCT- keeps yours.,KEEP / RESTORE,KEEP,not saved,,no
+HOME / SYSTEM 2 / hold + HOME,KNOB 4,CLOCK,"Where the tempo comes from: own, own + clock out over USB, or a MIDI clock in.","INT, I+OUT (INT+OUT), USB, TRS",INT,settings,,no
+HOME / SYSTEM 2 / hold + HOME,display,VOICES 4/6,"The voices in use of six: notes held, latched notes and releases still sounding.",0-6,,not saved,,yes
+HOME / SYSTEM 3 / hold + HOME x2,KNOB 1,LATCH,SOUND: a loaded sound brings its own LATCH; OFF: a loaded sound sets LATCH off.,SOUND (FROM SOUND) / OFF (ALWAYS OFF),SOUND,settings,,no
+HOME / SYSTEM 3 / hold + HOME x2,KNOB 2,VELO (VELOCITY),"ON: a MIDI note plays as loud as it was played (keys, sequencer, arp, GENERATE stay at full).",OFF / ON,OFF,settings,,no
+HOME / SYSTEM 3 / hold + HOME x2,KNOB 3,THEME,"How the screens look: EYE (GR!MM's pixel-art look), BRUTAL (black, red, concrete), MINIMAL (black, grey, one amber accent). Every page and the start-up screen are drawn in all three; the pages work the same.",EYE / BRUTAL / MINIMAL,EYE,settings (kept over updates),,yes
+HOME / SYSTEM 3 / hold + HOME x2,KNOB 4,GLOW,MINIMAL only (the knob is empty in EYE and BRUTAL): a dim halo round the light lines and text.,OFF / ON,OFF,settings,MINIMAL theme,yes
+SAVE / SOUNDS / 1,KNOB 1,SLOT,One of your 64 sound slots (in TYPE's list).,001-064,001,not saved,,no
+SAVE / SOUNDS / 1,KNOB 2,CAT (CATEGORY),The category a SAVE files it under.,"DRONE, PAD, BELL, ORGAN, KEYS, BASS, TEXTURE, VOICE, OTHER",DRONE,not saved,,no
+SAVE / SOUNDS / 1,KNOB 3,TYPE,"Shows all slots, or only one source's sounds.","ALL, VA, FM, SAMPLE, VOICE, WHEEL, PHYS, PHASE",ALL,not saved,,no
+SAVE / SOUNDS / 1,KNOB 4,DO (ACTION),"What OCT+ does: LOAD into the track, SAVE the track's sound, CLEAR the slot.",LOAD / SAVE / CLEAR,LOAD,not saved,,no
+SAVE / PROJECTS / 2,KNOB 1,SLOT,Slot A-D.,A-D,A,not saved,,no
+SAVE / PROJECTS / 2,KNOB 2-3,"CAT, TYPE ('-')",Nothing.,,,,,no
+SAVE / PROJECTS / 2,KNOB 4,DO (ACTION),"What OCT+ does: LOAD, SAVE, ERASE the slot, or NEW (empty tracks and patterns). A slot saved by hand while the sequencer plays or a track generates is written when everything is silent (the header says so).",LOAD / SAVE / ERASE / NEW,LOAD,not saved,,yes
+SAVE / GENERATE / 3,KNOB 1,SLOT,"One of four generative slots A-D, each the four tracks' GENERATE (on or off, MODE, OCTAVE, RANGE) and nothing else. The picture lists the tracks each switches on (T1 T3, ALL OFF) or EMPTY.",A-D,A,settings (not in the editor's backups),,yes
+SAVE / GENERATE / 3,KNOB 2-3,- (empty),Nothing.,,,,,yes
+SAVE / GENERATE / 3,KNOB 4,DO (ACTION),"What OCT+ does: LOAD (tracks start or stop generating at once), SAVE (at once, also while tracks generate and the sequencer plays; a used slot asks again), ERASE. Project slots never touch GENERATE.",LOAD / SAVE / ERASE,LOAD,not saved,,yes
+SAVE pages,OCT+ / OCT-,,OCT+ does the ACTION; OCT- goes back to the page you came from. On GENERATE too.,,,,SAVE pages,yes
+SAVE (button),tap,SAVE,"SOUNDS, then PROJECTS, then GENERATE. Page changes on release.",,,,,yes
+SAVE (held),"+ white keys F3, G3, A3, B3",header SLOTS A B - D,Recall slot A-D (playing: at the next bar).,,,project (slots A-D + autosave),,no
+SAVE (held),"+ white keys C4, D4, E4, F4",header SAVED A / AGAIN: OVERWRITE A,Save into slot A-D (used: press again within 3 s).,,,project (slots A-D + autosave),,no
+ARP / ARP / 1,KNOB 1,MODE,Arp order.,"UP, DOWN, UPDN, RAND, PLAYED, CHORD",UP,project (slots A-D + autosave),,no
+ARP / ARP / 1,KNOB 2,RATE,Arp speed.,"1/1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T",1/16,project (slots A-D + autosave),,no
+ARP / ARP / 1,KNOB 3,OCTAVE (OCTAVES),Octaves it spans.,1-4,1,project (slots A-D + autosave),,no
+ARP / ARP / 1,KNOB 4,GATE,Note length.,10-100 %,50 %,project (slots A-D + autosave),,no
+ARP (button),tap,ARP,Opens ARP. Page changes on release.,,,,,no
+ARP (held),hold ~0.6 s,header ARP ON / ARP OFF,The selected track's arp on/off (no page change).,OFF / ON,OFF,project (slots A-D + autosave),,no
+SEQ / GRID / 1,KNOB 1,NOTE,The selected step's note (all down: OFF).,"OFF, notes (in the SCALE)",OFF,project (the track's pattern),,no
+SEQ / GRID / 1,KNOB 2,CHNC (CHANCE),The step's chance to play.,0-100,100,project (the track's pattern),,no
+SEQ / GRID / 1,KNOB 3,RATCH (RATCHET),Hits within the step.,1-4,1,project (the track's pattern),,no
+SEQ / GRID / 1,KNOB 4,LEN (LENGTH),Note length in steps.,1-64,1,project (the track's pattern),,no
+SEQ pages,SELECT,STEP nn,Moves the cursor (the selected step).,1-64,1,not saved,SEQ pages,no
+SEQ pages,PRESETS,BPM,The tempo (not while following a MIDI clock).,20-300 BPM,120,project (autosave only; slots A-D share it),SEQ pages,no
+SEQ / PATTERN SETTINGS / 2,KNOB 1,STEPS,Pattern length.,1-64,16,project (the track's pattern),,no
+SEQ / PATTERN SETTINGS / 2,KNOB 2,DIV (DIVISION),Step length.,"1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T",1/16,project (the track's pattern),,no
+SEQ / PATTERN SETTINGS / 2,KNOB 3,SWING,Swing.,0-100 %,0,project (the track's pattern),,no
+SEQ / PATTERN SETTINGS / 2,KNOB 4,PLAY (PLAY MODE),Direction.,"FWD, BWD, PONG, RND",FWD,project (the track's pattern),,no
+SEQ (button),tap,SEQ,"GRID, then PATTERN SETTINGS. Page changes on release.",,,,,no
+SEQ (held),+ SELECT,STEPS,The pattern's length (no page change).,1-64,16,project (the track's pattern),,no
+SEQ (held),+ F3,header CLEARED,CLEAR the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ G3,header RANDOM,RANDOM the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ A3,header SHIFTED LEFT,SHIFT LEFT the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ B3,header SHIFTED RIGHT,SHIFT RIGHT the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ C4,header COPIED,COPY the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ D4,header PASTED,PASTE the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ E4,header DOUBLED,DOUBLE the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ F4,header MUTATED,MUTATE the selected track's pattern (undoable).,,,project (the track's pattern),,no
+SEQ (held),+ F#3,header CLICK ON / CLICK OFF,"CLICK, a metronome: a click on every beat, a higher one on beat 1, whenever the sequencer plays (REC or not); follows the tempo or an external clock; no count-in; uses no voice, is never recorded, goes under the MASTER knob. F#3 lights while you hold SEQ if CLICK is on, and flashes with every click while it plays.",OFF / ON,OFF,not saved (off at power-on),,yes
+SEL (held) on SEQ pages,KNOB 1-4,the source's four knobs (locks in the accent),Locks that value to the selected step (a mark in the grid).,the source's ranges,no lock,project (the track's pattern),SEQ pages,no
+SEL (held),+ OCT-,header LOCKS CLEARED,"Clears the selected step's locks (works on every page, not only SEQ's).",,,project (the track's pattern),,no
+FX / TAPE / 1,KNOB 1,WOW,Pitch wobble.,0-100 %,0 %,project (autosave only; slots A-D share it),,no
+FX / TAPE / 1,KNOB 2,SAT (SATURATION),Tape saturation.,0-100 %,0 %,project (autosave only; slots A-D share it),,no
+FX / TAPE / 1,KNOB 3,TONE,Tape darkening.,0-100 %,0 %,project (autosave only; slots A-D share it),,no
+FX / TAPE / 1,KNOB 4,HISS,Tape hiss (whole mix only).,0-100 %,0 % (all four at 0: bypassed),project (autosave only; slots A-D share it),,no
+FX / GRAIN / 2,KNOB 1,SIZE,Grain size.,10 MS - 392 MS,101 MS,project (autosave only; slots A-D share it),,no
+FX / GRAIN / 2,KNOB 2,DENS (DENSITY),Grains a second.,1/S - 98/S,18/S,project (autosave only; slots A-D share it),,no
+FX / GRAIN / 2,KNOB 3,SCAT (SCATTER),Grain position spread.,0-100 %,24 %,project (autosave only; slots A-D share it),,no
+FX / GRAIN / 2,KNOB 4,MIX,GRAIN's return level.,0-100 %,79 %,project (autosave only; slots A-D share it),,no
+FX / DELAY / 3,KNOB 1,TIME,Delay time.,20 MS - 3.5 S,717 MS,project (autosave only; slots A-D share it),,no
+FX / DELAY / 3,KNOB 2,FDBK (FEEDBACK),Repeats.,0-110 %,55 %,project (autosave only; slots A-D share it),,no
+FX / DELAY / 3,KNOB 3,WEAR,"Darker, wobblier repeats.",0-100 %,39 %,project (autosave only; slots A-D share it),,no
+FX / DELAY / 3,KNOB 4,MIX,DELAY's return level.,0-100 %,79 %,project (autosave only; slots A-D share it),,no
+FX / SPACE / 4,KNOB 1,SIZE,Reverb decay.,"0.4 S - ~32 S, INF",6.4 S,project (autosave only; slots A-D share it),,no
+FX / SPACE / 4,KNOB 2,DAMP,High damping.,0-100 %,38 %,project (autosave only; slots A-D share it),,no
+FX / SPACE / 4,KNOB 3,MIX,SPACE's return level.,0-100 %,79 %,project (autosave only; slots A-D share it),,no
+FX / SPACE / 4,KNOB 4,PREDLY (PRE-DELAY),Pre-delay.,0 MS - 250 MS,31 MS,project (autosave only; slots A-D share it),,no
+FX / MASTER / 5,KNOB 1,CUTOFF,The master filter's cutoff (stereo).,30 Hz ... OPEN,OPEN (bypassed),project (autosave only; slots A-D share it),,no
+FX / MASTER / 5,KNOB 2,RES (RESONANCE),Its resonance.,0-100 %,0 %,project (autosave only; slots A-D share it),,no
+FX / MASTER / 5,KNOB 3,TYPE,Its type.,LP / HP / BP,LP,project (autosave only; slots A-D share it),,no
+FX / MASTER / 5,KNOB 4,POS (POSITION),"Where it sits: before the effects return, after the reverb, or at the very end.",PRE / POST / END,END,project (autosave only; slots A-D share it),,no
+FX / DRIVE / 6,KNOB 1,AMT (AMOUNT),"How hard the tracks' DRIVE sends are driven (0: no drive heard anywhere, whatever the sends).","OFF, 1-100 %",OFF,project (autosave only; slots A-D share it),,yes
+FX / DRIVE / 6,KNOB 2,TYPE,"Character (SOFT: warm, FUZZ: lopsided, CLIP: hard, FOLD: wavefolder); about equally loud.",SOFT / FUZZ / CLIP / FOLD,SOFT,project (autosave only; slots A-D share it),,yes
+FX / DRIVE / 6,KNOB 3,TONE,Darkens the driven sound.,"0-100 %, OPEN",OPEN,project (autosave only; slots A-D share it),,yes
+FX / DRIVE / 6,KNOB 4,MIX,"The return level of the driven sound into the mix (0: none heard). A send effect: the picture says which tracks are driven, or why nothing is (AMOUNT 0, MIX 0, no send up).",0-100 %,100 %,project (autosave only; slots A-D share it),,yes
+FX (button),tap,FX,"TAPE, GRAIN, DELAY, SPACE, MASTER, DRIVE. Page changes on release.",,,,,no
+FX (held),hold ~0.3 s,PERFORM,Shows PERFORM while held; let go: back to the page you were on.,,,,,no
+FX / PERFORM (held),KNOB 1-4 (display only),"FILT, REV, ECHO, PITCH","Show the tricks' state: filter cutoff (H: high-pass), REV and ECHO throw, TAPE STOP pitch / BACK / STUT; the knobs do nothing.",,,not saved,,no
+FX (held),+ F3,FREEZE,"Holds GRAIN's cloud (tap on, tap off; header right FREEZE on FX pages). Letting go fades the cloud out over 0.8 s (what it fed SPACE rings on).",,off,not saved,,yes
+FX (held),+ G3,REV THROW,Every track's REV send full while held.,,off,not saved,,no
+FX (held),+ A3,ECHO THROW,Every track's DLY send full while held.,,off,not saved,,no
+FX (held),+ B3,TAPE STOP,The output slows to a stop (~1 s); let go: back up to speed.,,off,not saved,,no
+FX (held),+ C4,REVERSE,"The last beat backwards, looping, while held.",,off,not saved,,no
+FX (held),+ D4,FILTER DOWN,A low-pass closing over ~2 s while held.,,off,not saved,,no
+FX (held),+ E4,FILTER UP,A high-pass opening over ~2 s while held.,,off,not saved,,no
+FX (held),+ F4,STUTTER,The last 1/16 looping while held.,,off,not saved,,no
+FX (held),+ OCT-,header FX LOCKED / FX UNLOCKED; the FX light blinks,"FX LOCK: the FX layer stays open without holding FX (the PERFORM screen stays; the white keys' tricks, GENERATE's black keys and FREEZE work as if FX were held; keys play no notes; OCT- / OCT+ do nothing). HOME unlocks it and opens HOME.",,off,not saved (off at power-on),,yes
+FX (held),+ F#3 tapped,header T1 GENERATE <MODE> / T1 GENERATE OFF,GENERATE on/off for T1 (switches on release; not if another key was pressed meanwhile).,on / off,off,not saved,,no
+FX (held),+ G#3 tapped,header T2 GENERATE <MODE> / T2 GENERATE OFF,GENERATE on/off for T2 (switches on release; not if another key was pressed meanwhile).,on / off,off,not saved,,no
+FX (held),+ A#3 tapped,header T3 GENERATE <MODE> / T3 GENERATE OFF,GENERATE on/off for T3 (switches on release; not if another key was pressed meanwhile).,on / off,off,not saved,,no
+FX (held),+ C#4 tapped,header T4 GENERATE <MODE> / T4 GENERATE OFF,GENERATE on/off for T4 (switches on release; not if another key was pressed meanwhile).,on / off,off,not saved,,no
+FX (held),+ D#4,header T1 PULSE / ALL STORM,"GENERATE MODE of the tracks whose black key is held (none held: all four, set to the next after the first's).","DRIFT, PULSE, STORM",DRIFT,not saved,,no
+FX (held),+ F#4 / G#4,header T1 OCT -1 / ALL OCT +1,"GENERATE OCTAVE down / up (held tracks, or all).",-3 ... +3 (0: from C3),0,not saved,,no
+FX (held),+ A#4,header T1 RANGE 2 OCT,"GENERATE RANGE (held tracks, or all).","1, 2, 3 OCT",2 OCT,not saved,,no
+any page,ALGORITHM,T1-T4 in the header,Selects the track (no wrap).,T1-T4,T1,project (autosave only; slots A-D share it),,no
+any page except SEQ's,PRESETS,header: the sound's name,"Loads the next / previous sound of the track's category (factory first, then yours; past the end, the next category).",44 factory + 64 user sounds,,not saved,not SEQ pages,no
+any page,MASTER knob,,Output volume.,,,not saved,,no
+any page,OCT- / OCT+,header OCTAVE -1 / +1,"Keyboard octave (OCT- lit below 0, OCT+ above).",-2 ... +2,0,settings,,no
+any page,OCT- + OCT+ together,header CPU PEAK RESET,Resets SYSTEM 2's CPU PEAK.,,,not saved,,no
+any page,keys F3-G5 (27),,Play the selected track (snapped to SCALE; chord mode: its chord; ARP on: arpeggiated).,,,,,no
+"any page, LATCH ON",keys,,"A key starts its note, the same key again stops it.",,,,,no
+"any page, REC on",keys,,"Stopped: write the note into the cursor's step, cursor on. Playing: onto the nearest step (ARP on: the arp's notes).",,,project (the track's pattern),,no
+PLAY (button),tap,PLAY lit,Starts / stops all four sequences (a song with MODE on; following a clock: at the next pulse).,,,,,no
+REC (button),tap,REC lit,Record on/off. On the SONG page: arms song record (playing: from now) or ends it.,,,,,no
+REC (held),hold ~1 s,header T1 CLEARED,Clears the selected track's pattern (undoable); REC goes back to what it was.,,,project (the track's pattern),,no
+EDIT (held),+ OCT- / OCT+,header UNDO / REDO / NOTHING TO UNDO / NOTHING TO REDO,Undo / redo the last edit (one level).,,,,,no
+SEL (held),+ OCT+,header LATCH ON / LATCH OFF,The selected track's LATCH on/off from any page.,,,sound + project,,no
+"SYSTEM 2, MIDI LEARN",OCT- / OCT+,header LEARN CANCELLED / ALL LINKS CLEARED / NOT CLEARED,"OCT- cancels LEARN or CLEAR ALL; on CLEAR ALL, OCT+ clears every link.",,,settings,SYSTEM 2,no
+"SYSTEM 2, SAMPLES RESTORE",OCT+ / OCT-,header RESTORING SAMPLES / SAMPLES KEPT,OCT+ restores the factory samples (stopped and silent only); OCT- keeps yours.,,,not saved,SYSTEM 2,no
+"ENV, LFO (buttons)",tap,ENV / LFO,Open their page (on press: no hold function).,,,,,no
+lights,"keys, normal",,"The selected track's notes on the keys they came from: held keys, MIDI notes by number, step notes, the arp's list (GENERATE's notes are not shown).",,,,,no
+lights,"keys, SEQ held",,The eight tool keys F3-F4 lit (with the notes).,,,,,no
+lights,"keys, GLO held",,"Only F3-B3 lit for muted tracks, C4-F4 for soloed tracks.",,,,,no
+lights,"keys, SAVE held",,Only F3-B3 lit for slots A-D that are used.,,,,,no
+lights,"keys, FX held",,"The eight white keys and eight black keys glow; FREEZE (F3) and each trick lit while on; F#3, G#3, A#3, C#4 lit while T1-T4 generate.",,,,,no
+lights,buttons,,"The open page's button lit; OCT- lit at octave < 0, OCT+ at > 0; PLAY lit while playing; REC lit while recording or song record is armed.",,,,,no
+lights,SEL button,,"Lit and steady: the selected track's chord mode is on (every page). A slow blink (lit about 0.8 s, dark about 0.8 s): the SCALE or CHORD page is open and chord mode is off. Dark: neither. Follows ALGORITHM.",,,,,yes
+lights,FX button,,Blinks slowly while FX LOCK is on.,,,,,yes
+lights,"F#3 key, SEQ held / playing",,F#3 lit while you hold SEQ and CLICK is on; flashes with every click while the sequencer plays (a note's steady light wins).,,,,,yes
+lights,"latched note, octave changed",,A latched hand-played note keeps its key lit; at another octave its key blinks. A lit key pressed again switches its own note off.,,,,,yes
+header,"HOME, right",> 120 (the tempo) and the battery; EXT 120.4 while following a MIDI clock,,,,,,no
+header,"pages, right",n/m: the page's place in its button's round; HOLD on pages outside it (PERFORM),,,,,,no
+header,"GRID, right",16 ST: the pattern's steps,,,,,,no
+header,"SEL pages, SOUNDS page, right",T1: the track,,,,,,no
+header,"PROJECTS, right",A: the slot in use,,,,,,no
+header,"FX pages, right",FREEZE while GRAIN is frozen,,,,,,no
+header,"ARP, right",LATCH when the track is latched,,,,,,no
+header,"SYSTEM pages, right",V3.0 (a release; a dev build shows its whole stamp),,,,,,no
+header,"FM ALGO / FM OP, right",OP 1-6: the selected operator,,,,,,no
+header,"SONG, right",1/0: the chain step playing / the chain's length,,,,,,no
+header,"any page, right","SONG / SONG LOOP while a song MODE is on (no tempo, no battery)",,,,,,no
+header,left,"button chip, page name, T1 and the source (or HOME: the sound's name); CHORD / ARP / CHORD ARP when on",,,,,,no
+header,"SEL pages, left",SCALE / SCALE CHORD (chord mode on) / SCALE SOLO (MODE SOLO); CHORD ON / CHORD OFF,,,,,,yes
+header,"SAVE held, left",SLOTS A B - D (- empty),,,,,,no
+header,"MIDI LEARN, left","TURN A KNOB, then MOVE A CC, then CC 21 > T1 CUTOFF; 32 LINKS: FULL",,,,,,no
+header message,SEL held and let go,CHORD ON / CHORD OFF,,,,,,no
+header message,ARP held,ARP ON / ARP OFF,,,,,,no
+header message,SEL held + OCT+,LATCH ON / LATCH OFF,,,,,,no
+header message,SEL held + OCT-,LOCKS CLEARED,,,,,,no
+header message,a lock on a step with no note,STEP OFF: NO LOCK,,,,,,no
+header message,EDIT held + OCT- / OCT+,UNDO / REDO / NOTHING TO UNDO / NOTHING TO REDO,,,,,,no
+header message,OCT- / OCT+,OCTAVE -2 ... +2,,,,,,no
+header message,OCT- + OCT+,CPU PEAK RESET,,,,,,no
+header message,REC held ~1 s,T1 CLEARED,,,,,,no
+header message,SEQ held + white keys,CLEARED / RANDOM / SHIFTED LEFT / SHIFTED RIGHT / COPIED / PASTED / DOUBLED / MUTATED,,,,,,no
+header message,PASTE with nothing copied / DOUBLE at 64 steps,NOTHING COPIED / 64 STEPS: FULL,,,,,,no
+header message,"SAVE held + white keys, PROJECTS LOAD/SAVE",SAVED A / AGAIN: OVERWRITE A / LOADED A / NEXT BAR: A / NEXT PASS: A / EMPTY,,,,,,no
+header message,SOUNDS page actions,LOADED / SAVED / CLEARED / NOT DONE / EMPTY / SAVES ON STOP / SAVES WHEN SILENT,,,,,,no
+header message,SAVE's GENERATE page,GEN A SAVED / GEN B LOADED / GEN C EMPTY / GEN A ERASED / NOT SAVED / NOT ERASED / AGAIN: OVERWRITE GEN A,,,,,,yes
+header message,a slot saved by hand while the sequencer plays or a track generates (PROJECTS),"A: SAVES WHEN SILENT / A: SAVES ON STOP, then SAVING WHEN SILENT / SAVING ON STOP in the header till it is written",,,,,,yes
+header message,PROJECTS ERASE / NEW,ERASED / NEW,,,,,,no
+header message,PRESETS,<the sound's name> / NO SOUNDS,,,,,,no
+header message,HOME's knobs,T1 VOL 079 / T1 CUTOFF 2.4K / T1 RES 040 / T1 FX 140%,,,,,,no
+header message,FX held + OCT-; HOME while locked,FX LOCKED / FX UNLOCKED,,,,,,yes
+header message,SEQ held + F#3,CLICK ON / CLICK OFF,,,,,,yes
+header message,the voices run out,VOICES FULL / NOTE TAKEN,VOICES FULL: a note found no voice and was not played. NOTE TAKEN: a track with no voice took one from the track holding the most. At most once every 1.5 s.,,,,,yes
+header message,LEVELS' knobs,T3 VOL 079,,,,,,yes
+header message,autosave waiting until the output has been quiet for a second (or 60 s after the hands rest),SAVES WHEN SILENT (2 s),,,,,,no
+header message,the flash being written while something sounds (the sound fades out and in),SAVING,,,,,,yes
+header message,autosave failed,SAVE ERROR: RETRYING,,,,,,no
+header message,MIDI LEARN,OCT+: CLEAR ALL LINKS / LEARN CANCELLED / ALL LINKS CLEARED / NOT CLEARED,,,,,,no
+header message,SYSTEM 2 SAMPLES,OCT+: RESTORE SAMPLES / SAMPLES KEPT / STOP AND SILENCE FIRST / RESTORING SAMPLES / SAMPLES RESTORED / RESTORE FAILED,,,,,,no
+header message,FX held + black keys,T1 GENERATE DRIFT / T1 GENERATE OFF / T2 PULSE / ALL STORM / T1 OCT -1 / ALL RANGE 2 OCT,,,,,,no
+header message,the web editor,EDITOR: SETTINGS SAVED / EDITOR: SLOT A SAVED / EDITOR: SOUND 5 SAVED / EDITOR: REFUSED,,,,,,no
+header message,at power-on,"SLOT DATA LOST: A / SOUNDS: n MOVED, n LOST / WATCHDOG RESET",,,,,,no
+header message,"first start, empty sample slots",INSTALLING SAMPLES (boot screen),,,,,,no
+MIDI,in: notes,,Note-on / note-off on the tracks' channels (MIDI CHANNEL) play that track like its keys; snapped to SCALE; LATCH ON: a note-on toggles.,,,,,no
+MIDI,in: channels,,"1-4 ... 13-16: T1-T4 on four channels; ALL > SEL: any channel plays the selected track; CH n > SEL: only channel n, the selected track (other channels' notes and CCs ignored).",,,,,no
+MIDI,in: velocity,,Ignored unless SYSTEM 3 VELOCITY ON: then volume = (velocity/127) squared.,,,,,no
+MIDI,in: CC,,Moves the parameter MIDI LEARN linked to it (any channel; CH n > SEL: that channel only).,,,,,no
+MIDI,in: CC 120 / 123,,ALL SOUND OFF / ALL NOTES OFF: notes MIDI holds let go (latched notes stay).,,,,,no
+MIDI,in: repeated note-on,,"A note-on again before its note-off (a DAW loop): the note goes on, the late off is passed over.",,,,,no
+MIDI,in: clock,,"CLOCK USB or TRS: follows F8 (24 a beat), FA START (from step 1), FB CONTINUE, FC STOP; no pulse for 0.5 s: own tempo.",,,,,no
+MIDI,in: TRS jack,,3.5 mm jack = MIDI IN (TRS-to-DIN adapter); notes and CCs as USB; SysEx from the jack ignored.,,,,,no
+MIDI,in: SysEx (USB),,"The web editor's protocol (sounds, slots, settings, samples), written only while stopped and silent.",,,,,no
+MIDI,in: our own notes echoed back,,Ignored (a computer's MIDI thru).,,,,,no
+MIDI,out: key notes,,"The selected track's key notes on its channel (USB only), velocity 100; ALL > SEL / CH n > SEL: channels 1-4.",,,,,no
+MIDI,out: SEQ MIDI OUT,,"Steps', arps' and GENERATE's notes on their tracks' channels.",,,,,no
+MIDI,out: clock,,"CLOCK INT+OUT: F8 24 a beat (also stopped), FA with PLAY at the next pulse, FC on stop; USB only.",,,,,no
+MIDI,out: other,,"No CC, no velocity, no program change, nothing on the TRS jack.",,,,,no

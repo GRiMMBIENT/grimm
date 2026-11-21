@@ -25,8 +25,8 @@ For the browser build: the [Emscripten SDK](https://emscripten.org) in `~/emsdk`
 ## The firmware
 
 ```sh
-./build.sh                                  # -> build/grimm.fwsc (identity FM-1_966, version 2.0)
-./build.sh --release 2.1                    # -> build/grimm-2.1.fwsc, the version "2.1" on the screen
+./build.sh                                  # -> build/grimm.fwsc (identity FM-1_966, a dev version like 3.0-d1a2b4)
+./build.sh --release 3.0                    # -> build/grimm-3.0.fwsc, the version "3.0" on the screen
 py tools/fm1_install.py build/grimm.fwsc    # install it over USB (asks first); --info: what the FM-1 runs
 ```
 
@@ -48,7 +48,7 @@ node web/test_web.mjs                       # after tests/run_host.sh: the brows
 cd web/dist && python3 -m http.server 8000  # then open http://localhost:8000/ (or /editor.html)
 ```
 
-`APP_VER=2.0 web/build_web.sh` puts the version on the browser build's screen.
+`APP_VER=3.0 web/build_web.sh` puts the version on the browser build's screen.
 
 ## The factory samples
 
@@ -61,3 +61,12 @@ cd web/dist && python3 -m http.server 8000  # then open http://localhost:8000/ (
   MIDI, settings, the flash map, timing.
 - [RULES.md](RULES.md): the chip's rules (no FPU, no libgcc, the audio interrupt's budget).
 - [EDITOR_PROTOCOL.md](EDITOR_PROTOCOL.md): how the editor talks to the FM-1 over USB SysEx.
+
+## The manual's PDF
+
+```sh
+py tools/render_manual_screens.py           # the screens, drawn by the firmware in host mode: docs/screens/ (MANUAL.md) and build/manual/screens/ (the PDF); WSL and Pillow
+py tools/make_visual_manual.py              # -> build/release-3.0/GRIMM-V3.0-manual.pdf (Chrome or Edge)
+```
+
+The PDF's tables are `tools/manual/controls-3.0.csv`: every control, message and light, taken from the code. For the next version change the rows the code changed, mark the new ones, and set `VERSION` and `NEWIN` at the top of `make_visual_manual.py`.
