@@ -5,6 +5,44 @@ for the dark ambient, dungeon synth and deathdream firmware for the M-VAVE FM-1.
 `grimm.fwsc` below and install it with `py tools\fm1_install.py grimm.fwsc`. Your sounds, slots, settings, MIDI LEARN
 links and samples are kept. Installing firmware is at your own risk; the hub's Rescue page brings a stuck FM-1 back.
 
+**A newer FM-1 running GR!MM 1.0–2.0.2? The normal install won't work on it. Do this instead.**
+
+FM-1s sold since autumn 2026 have a newer flash chip (UC25HQ80). GR!MM 1.0, 2.0, 2.0.1 and 2.0.2 can't save on it and
+can't install an update on it, so the Hub and the installer can't reach it.
+
+You have one if, on GR!MM 1.0–2.0.2:
+
+- nothing ever saves, and the header says `SAVE ERROR: RETRYING`;
+- the sample slots are empty, and the editor refuses uploads;
+- the installer or the Hub stops without installing anything (the installer says the FM-1 "stopped answering … nothing
+  was written");
+- the USB rescue (hold OCT− while switching on) shows `UNKNOWN FLASH`.
+
+Then install GR!MM 3.0 through the FM-1's download mode. The Hub's
+[FM-1 rescue page](https://thefirmwarehub.com/tools/rescue/) has step-by-step help for Windows, Mac and Linux.
+
+1. Charge the FM-1 and connect it over USB. Never unplug it while something is being written.
+2. Back up the whole flash first. M-Flasher and the Unbricker (MvaveFM1Unbricker) do this by themselves before they
+   write; the Hub's rescue script doesn't, so make the backup with one of the other two.
+3. Put the FM-1 into download mode: press **DOWNLOAD MODE** in M-Flasher, or use step 1 of the Rescue box on the
+   [Hub](https://thefirmwarehub.com/#rescue) ("Send the FM-1 to its bootloader", in Chrome or Edge). The screen stops
+   and the computer sees a USB drive called UBOOT1.00 (on a Mac: click Ignore, never initialise it).
+4. Install `grimm.fwsc` from the [V3.0 release](https://github.com/GRiMMBIENT/grimm/releases/tag/v3.0) with M-Flasher
+   (**Install firmware (.fwsc)**), the Unbricker (1.2.1 or later), or the Hub's rescue script (Linux only; give it the
+   grimm.fwsc file).
+5. Switch the FM-1 off and on.
+
+Nothing of yours is lost: GR!MM 1.0–2.0.2 never saved anything on these units, so there is nothing to carry over.
+Don't use fm1-recover for this: its releases up to 1.6.1 don't support the newer chip.
+
+A newer FM-1 on M-VAVE's own firmware, or on another firmware that saves on the newer chip: install from the Hub as
+usual. If the Hub can't install, use the steps above.
+
+An FM-1 with the original chip: install or update as usual; your sounds, slots, settings and samples stay.
+
+Support for the newer chip has been tested on a simulated chip, not yet on a real FM-1. If you have a newer FM-1,
+please tell us how it went: [open an issue](https://github.com/GRiMMBIENT/grimm/issues).
+
 **Try it first:** the [web emulator](https://grimmbient.github.io/grimm/) runs the same firmware in your browser. The
 [editor](https://grimmbient.github.io/grimm/editor.html) edits sounds live, sets the effects and the song chain, loads
 samples and makes backups.

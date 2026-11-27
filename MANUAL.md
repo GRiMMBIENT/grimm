@@ -20,6 +20,7 @@ Version 3.0 · for the M-VAVE FM-1
 - **Saves without a pop,** and the **newer flash chip** (UC25HQ80) is supported next to the original. See [The basics](#1-the-basics).
 - **The editor** has the song chain in its SEQUENCER section. See [The editor](#15-the-editor).
 - **Nothing is lost when you update:** your sounds, slots A–D, settings, MIDI LEARN links and samples carry over, and projects from 2.0 load (mind DRIVE, above).
+- **A newer FM-1 running GR!MM 1.0–2.0.2?** The normal install won't work on it: see [Installing or updating to 3.0](#installing-or-updating-to-30).
 
 ---
 
@@ -69,6 +70,46 @@ GR!MM has **four tracks (T1–T4)**. Each track plays one sound, has its own seq
 **Undo:** hold **EDIT** and press **OCT−** to undo the last edit, **OCT+** to redo it.
 
 **At the first start** after installing, GR!MM writes its four factory samples into any sample slot that is still empty (the boot screen says `INSTALLING SAMPLES` for a few seconds). A few seconds later it does the same for any slot that holds something that cannot play, such as data left by another firmware or an upload that was cut short (the header says `SAMPLES RESTORED: 1 2`). A slot with a working sample is never touched.
+
+### Installing or updating to 3.0
+
+**A newer FM-1 running GR!MM 1.0–2.0.2? The normal install won't work on it. Do this instead.**
+
+FM-1s sold since autumn 2026 have a newer flash chip (UC25HQ80). GR!MM 1.0, 2.0, 2.0.1 and 2.0.2 can't save on it and
+can't install an update on it, so the Hub and the installer can't reach it.
+
+You have one if, on GR!MM 1.0–2.0.2:
+
+- nothing ever saves, and the header says `SAVE ERROR: RETRYING`;
+- the sample slots are empty, and the editor refuses uploads;
+- the installer or the Hub stops without installing anything (the installer says the FM-1 "stopped answering … nothing
+  was written");
+- the USB rescue (hold OCT− while switching on) shows `UNKNOWN FLASH`.
+
+Then install GR!MM 3.0 through the FM-1's download mode. The Hub's
+[FM-1 rescue page](https://thefirmwarehub.com/tools/rescue/) has step-by-step help for Windows, Mac and Linux.
+
+1. Charge the FM-1 and connect it over USB. Never unplug it while something is being written.
+2. Back up the whole flash first. M-Flasher and the Unbricker (MvaveFM1Unbricker) do this by themselves before they
+   write; the Hub's rescue script doesn't, so make the backup with one of the other two.
+3. Put the FM-1 into download mode: press **DOWNLOAD MODE** in M-Flasher, or use step 1 of the Rescue box on the
+   [Hub](https://thefirmwarehub.com/#rescue) ("Send the FM-1 to its bootloader", in Chrome or Edge). The screen stops
+   and the computer sees a USB drive called UBOOT1.00 (on a Mac: click Ignore, never initialise it).
+4. Install `grimm.fwsc` from the [V3.0 release](https://github.com/GRiMMBIENT/grimm/releases/tag/v3.0) with M-Flasher
+   (**Install firmware (.fwsc)**), the Unbricker (1.2.1 or later), or the Hub's rescue script (Linux only; give it the
+   grimm.fwsc file).
+5. Switch the FM-1 off and on.
+
+Nothing of yours is lost: GR!MM 1.0–2.0.2 never saved anything on these units, so there is nothing to carry over.
+Don't use fm1-recover for this: its releases up to 1.6.1 don't support the newer chip.
+
+A newer FM-1 on M-VAVE's own firmware, or on another firmware that saves on the newer chip: install from the Hub as
+usual. If the Hub can't install, use the steps above.
+
+An FM-1 with the original chip: install or update as usual; your sounds, slots, settings and samples stay.
+
+Support for the newer chip has been tested on a simulated chip, not yet on a real FM-1. If you have a newer FM-1,
+please tell us how it went: [open an issue](https://github.com/GRiMMBIENT/grimm/issues).
 
 ---
 
