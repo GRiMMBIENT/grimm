@@ -108,9 +108,6 @@ usual. If the Hub can't install, use the steps above.
 
 An FM-1 with the original chip: install or update as usual; your sounds, slots, settings and samples stay.
 
-Support for the newer chip has been tested on a simulated chip, not yet on a real FM-1. If you have a newer FM-1,
-please tell us how it went: [open an issue](https://github.com/GRiMMBIENT/grimm/issues).
-
 ---
 
 ## 2. HOME
