@@ -109,7 +109,7 @@ footer .line { font-size: 9px; }
     <canvas id="eye" width="16" height="8"></canvas>
     <img class="word" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQQAAAB4CAYAAAAUn4wEAAAB0UlEQVR42u3dsU0DQRBAUR+6IigDiRLIHCISKBASREjmEpAogy5MBaAd3a52ZvVeSHCMD/haebB9OgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKxpG3Xhy+f7dcYDejg/bZnmic6Z7f73mjM6T7bvW33+VjeaCAgCIAiAIACCAETsRy8w69nX0UY/S/zX16vcn9Gi9yfbFqnq/E4IgCAAggAIAiAIQEjzlmHVbQK1ZNsmrDa/EwIgCIAgAIIACAIQsmcZJNs7/Myaf5ZsW6Ho//xne41A1fmdEABBAAQBEARAEICQNFuGbM8SV996gBMCIAiAIACCAAgCMFzzliG6Baj+uQO9th6z7sOq243qjyv7/E4IgCAAggAIAiAIQMjh1zL02j5UUWX74HM0cEIABAEQBEAQAEEAAAAAAAAAAAAAAAAAAAAW1/w+ei/Pj1e3C2p6ffto+lv3fgiAIACCAAgCIAiAIACCABzU7fP8vu5u//0/hfvvny3z9Uczv/tXYX4nBEAQAEEABAEQBEAQAEEADtp7XSj7Hhg/X5wQAEEABAEQBEAQAEEABAEYbq8yqD04lVX5/XVCAAQBEARAEABBAAQBEAQAAAAAAAAAACCJXxjlqo5E8xAVAAAAAElFTkSuQmCC">
   </div>
-  <div class="line">FM-1 / DEATHDREAM / <b>V2.0</b></div>
+  <div class="line">FM-1 / DEATHDREAM / <b>V3.0</b></div>
   <p class="pitch">Free firmware that turns the M-VAVE FM-1 into a machine for dark ambient, dungeon synth and deathdream.</p>
   <div class="ctas">
     <a class="btn main" href="https://thefirmwarehub.com/">INSTALL</a>
@@ -127,6 +127,29 @@ footer .line { font-size: 9px; }
     <li><p>Open the <a href="https://thefirmwarehub.com/">FM-1 Firmware Hub</a> in Chrome or Edge and connect your FM-1 over USB.</p></li>
     <li><p>Pick GR!MM and press install. Your sounds and samples stay when you update.</p></li>
   </ol>
+  <div class="note">
+    <h3 id="h-newchip">A NEWER FM-1 RUNNING GR!MM 1.0–2.0.2? THE NORMAL INSTALL WON'T WORK ON IT. DO THIS INSTEAD.</h3>
+    <p>FM-1s sold since autumn 2026 have a newer flash chip (UC25HQ80). GR!MM 1.0, 2.0, 2.0.1 and 2.0.2 can't save on it and can't install an update on it, so the Hub and the installer can't reach it.</p>
+    <p>You have one if, on GR!MM 1.0–2.0.2:</p>
+    <ul>
+      <li>nothing ever saves, and the header says SAVE ERROR: RETRYING;</li>
+      <li>the sample slots are empty, and the editor refuses uploads;</li>
+      <li>the installer or the Hub stops without installing anything (the installer says the FM-1 "stopped answering … nothing was written");</li>
+      <li>the USB rescue (hold OCT− while switching on) shows UNKNOWN FLASH.</li>
+    </ul>
+    <p>Then install GR!MM 3.0 through the FM-1's download mode. The Hub's <a href="https://thefirmwarehub.com/tools/rescue/">FM-1 rescue page</a> has step-by-step help for Windows, Mac and Linux.</p>
+    <ol class="steps" style="margin-top:14px">
+      <li><p>Charge the FM-1 and connect it over USB. Never unplug it while something is being written.</p></li>
+      <li><p>Back up the whole flash first. M-Flasher and the Unbricker (MvaveFM1Unbricker) do this by themselves before they write; the Hub's rescue script doesn't, so make the backup with one of the other two.</p></li>
+      <li><p>Put the FM-1 into download mode: press <strong>DOWNLOAD MODE</strong> in M-Flasher, or use step 1 of the Rescue box on the <a href="https://thefirmwarehub.com/#rescue">Hub</a> ("Send the FM-1 to its bootloader", in Chrome or Edge). The screen stops and the computer sees a USB drive called UBOOT1.00 (on a Mac: click Ignore, never initialise it).</p></li>
+      <li><p>Install grimm.fwsc from the <a href="https://github.com/GRiMMBIENT/grimm/releases/tag/v3.0">V3.0 release</a> with M-Flasher (<strong>Install firmware (.fwsc)</strong>), the Unbricker (1.2.1 or later), or the Hub's rescue script (Linux only; give it the grimm.fwsc file).</p></li>
+      <li><p>Switch the FM-1 off and on.</p></li>
+    </ol>
+    <p style="margin-top:14px">Nothing of yours is lost: GR!MM 1.0–2.0.2 never saved anything on these units, so there is nothing to carry over. Don't use fm1-recover for this: its releases up to 1.6.1 don't support the newer chip.</p>
+    <p style="margin-top:10px">A newer FM-1 on M-VAVE's own firmware, or on another firmware that saves on the newer chip: install from the Hub as usual. If the Hub can't install, use the steps above.</p>
+    <p style="margin-top:10px">An FM-1 with the original chip: install or update as usual; your sounds, slots, settings and samples stay.</p>
+    <p style="margin-top:10px">Support for the newer chip is new. If you have a newer FM-1, please tell us how it went: <a href="https://github.com/GRiMMBIENT/grimm/issues">open an issue</a>.</p>
+  </div>
   <p class="note">Unofficial firmware, not made or supported by M-VAVE. Install at your own risk. You can always go back to the stock firmware through the Firmware Hub.</p>
 </section>
 
@@ -135,7 +158,7 @@ footer .line { font-size: 9px; }
 <section aria-labelledby="h-learn">
   <h2 id="h-learn">LEARN IT</h2>
   <div class="tiles two">
-    <a class="tile" href="https://grimmbient.github.io/grimm/GRIMM-V2.0-manual.pdf">
+    <a class="tile" href="https://grimmbient.github.io/grimm/GRIMM-V3.0-manual.pdf">
       <span class="tag">PDF</span><h3>VISUAL MANUAL</h3>
       <span class="muted">Every page of the FM-1's screen, with what each knob does.</span></a>
     <a class="tile" href="https://docs.google.com/spreadsheets/d/1shsE95bc8VMxacDuC8f5yoOiNbuyukpmzdRRfFI0PvQ">
@@ -184,14 +207,14 @@ footer .line { font-size: 9px; }
 <div class="drip" role="presentation"></div>
 
 <section aria-labelledby="h-new">
-  <h2 id="h-new">NEW IN V2.0</h2>
+  <h2 id="h-new">NEW IN V3.0</h2>
   <ul class="new">
-    <li>GENERATE: tracks that play by themselves, drifting, pulsing or in a storm.</li>
-    <li>Real choirs: Gregorian monks, nuns and a cathedral, sung by real singers.</li>
-    <li>GLIDE on every sound, and a second line, ring and noise for PHASE.</li>
-    <li>A master filter, four kinds of distortion and a new mixer with tape and drive per track.</li>
-    <li>MIDI clock in and out, MIDI over the TRS jack, velocity.</li>
-    <li>Tape that slips like an old VHS, cleaner fades, and candles that burn with the sound.</li>
+    <li>Three looks for the screen: EYE, BRUTAL and MINIMAL.</li>
+    <li>A LEVELS page with live meters, a CLICK metronome, and a scale of its own for every track.</li>
+    <li>DRIVE as a send effect, so you can drive one track and keep the others clean.</li>
+    <li>GENERATE saved with your project, four generative slots, and FX LOCK.</li>
+    <li>A song mode that never restarts a track, with the song chain in the editor.</li>
+    <li>Saves without a pop, and support for the newer FM-1 flash chip.</li>
   </ul>
   <p style="margin-top:16px"><a href="https://github.com/GRiMMBIENT/grimm/releases">Full release notes and every version to download</a></p>
 </section>
